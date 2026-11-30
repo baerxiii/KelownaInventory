@@ -165,18 +165,19 @@
             <!-- Top-Left Camera Rotation, Elevation Views & Label Mode Controls -->
             <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 z-10">
                 <div class="bg-slate-900/90 backdrop-blur border border-slate-800 p-1 rounded-xl flex items-center gap-1 shadow-lg">
-                    <button type="button" onclick="rotateIsoQuarter(-1)" class="cam-btn h-7 px-2 rounded-lg text-[11px] font-mono font-semibold text-slate-300 hover:bg-slate-800 transition" title="Rotate Isometric View Counter-Clockwise">↺</button>
+                    <button type="button" onclick="rotateIsoQuarter(-1)" class="cam-btn h-7 px-2 rounded-lg text-[11px] font-mono font-semibold text-slate-300 hover:bg-slate-800 transition" title="Rotate Viewing Angle Counter-Clockwise">↺</button>
                     <button type="button" onclick="setCameraView('iso')" class="cam-btn h-7 px-2 rounded-lg text-[11px] font-medium bg-sky-500/20 text-sky-300 border border-sky-500/30 transition" data-view="iso">Iso</button>
-                    <button type="button" onclick="setCameraView('front')" class="cam-btn h-7 px-2 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-slate-800 transition" data-view="front">Front</button>
-                    <button type="button" onclick="setCameraView('left')" class="cam-btn h-7 px-2 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-slate-800 transition" data-view="left">Left</button>
-                    <button type="button" onclick="setCameraView('right')" class="cam-btn h-7 px-2 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-slate-800 transition" data-view="right">Right</button>
+                    <button type="button" onclick="setCameraView('front')" class="cam-btn h-7 px-2 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-slate-800 transition" data-view="front" title="2D Elevation Facing Back Wall (Z=0)">Front</button>
+                    <button type="button" onclick="setCameraView('back')" class="cam-btn h-7 px-2 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-slate-800 transition" data-view="back" title="2D Elevation Facing Door Wall (Z=120)">Back</button>
+                    <button type="button" onclick="setCameraView('left')" class="cam-btn h-7 px-2 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-slate-800 transition" data-view="left" title="2D Elevation Facing Right Wall (X=120)">Left</button>
+                    <button type="button" onclick="setCameraView('right')" class="cam-btn h-7 px-2 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-slate-800 transition" data-view="right" title="2D Elevation Facing Left Wall (X=0)">Right</button>
                     <button type="button" onclick="setCameraView('top')" class="cam-btn h-7 px-2 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-slate-800 transition" data-view="top">Top</button>
-                    <button type="button" onclick="rotateIsoQuarter(1)" class="cam-btn h-7 px-2 rounded-lg text-[11px] font-mono font-semibold text-slate-300 hover:bg-slate-800 transition" title="Rotate Isometric View Clockwise">↻</button>
+                    <button type="button" onclick="rotateIsoQuarter(1)" class="cam-btn h-7 px-2 rounded-lg text-[11px] font-mono font-semibold text-slate-300 hover:bg-slate-800 transition" title="Rotate Viewing Angle Clockwise">↻</button>
                 </div>
 
-                <!-- Depth Peel / Foreground Culling Controls (Visible in Front / Left / Right Views) -->
-                <div id="elevation-slice-bar" class="hidden bg-slate-900/95 backdrop-blur border border-amber-500/40 px-2.5 py-1 rounded-xl flex items-center gap-2 shadow-lg">
-                    <span id="slice-axis-label" class="text-[10px] font-mono font-bold uppercase text-amber-300">Peel Front:</span>
+                <!-- Depth Peel / Foreground Culling Controls (Active Across All Viewing Angles) -->
+                <div id="elevation-slice-bar" class="bg-slate-900/95 backdrop-blur border border-amber-500/40 px-2.5 py-1 rounded-xl flex items-center gap-2 shadow-lg">
+                    <span id="slice-axis-label" class="text-[10px] font-mono font-bold uppercase text-amber-300">Peel Near Sides:</span>
                     <input type="range" id="elevation-slice-slider" min="0" max="120" value="0" step="2" oninput="updateElevationSlice(this.value)" class="w-24 sm:w-32">
                     <span id="elevation-slice-val" class="text-[11px] font-mono text-white w-9 text-right">0"</span>
                     <button type="button" id="btn-slice-xray" onclick="toggleSliceXrayMode()" class="h-6 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-semibold text-sky-300 transition" title="Toggle between Hiding or Ghosting foreground boxes">Hide Front</button>
@@ -209,12 +210,12 @@
             </div>
 
             <!-- Mobile-Friendly Move & Stack Bar -->
-            <div id="free-move-banner" class="hidden absolute top-14 left-3 right-3 sm:right-auto z-10 bg-slate-900/95 backdrop-blur border border-sky-400/50 text-sky-100 px-2.5 py-2 rounded-2xl text-xs font-semibold flex flex-wrap items-center gap-1.5 shadow-xl max-w-xl">
+            <div id="free-move-banner" class="hidden absolute top-14 left-3 right-3 sm:right-auto z-10 bg-slate-900/95 backdrop-blur border border-sky-400/50 text-sky-100 px-2.5 py-2 rounded-2xl text-xs font-semibold flex flex-wrap items-center gap-1.5 shadow-xl max-w-2xl">
                 <span class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse shrink-0"></span>
                 <span id="free-move-label" class="font-mono text-[11px] mr-1">#01 • X:0" Y:0" Z:0"</span>
                 <button type="button" id="btn-step-size" onclick="toggleMoveStepSize()" class="h-7 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-mono text-amber-300">Step: 6"</button>
                 <button type="button" id="btn-auto-stack-toggle" onclick="toggleFreeMoveAutoStack()" class="h-7 px-2 rounded-lg bg-sky-500/20 border border-sky-400/50 text-[11px] font-semibold text-sky-300">Auto-Stack: ON</button>
-                <div class="flex items-center gap-1">
+                <div class="flex items-center gap-1 flex-wrap">
                     <button type="button" onclick="nudgeFreeMoveBox(-moveStepInches, 0)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-mono" title="Left (-X)">←</button>
                     <button type="button" onclick="nudgeFreeMoveBox(moveStepInches, 0)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-mono" title="Right (+X)">→</button>
                     <button type="button" onclick="nudgeFreeMoveBox(0, -moveStepInches)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-mono" title="Back (-Z)">↑</button>
@@ -249,7 +250,7 @@
             <div class="absolute bottom-3 left-3 pointer-events-none hidden sm:flex items-center gap-3 bg-slate-900/85 backdrop-blur border border-slate-800/90 px-3 py-1.5 rounded-xl text-[11px] text-slate-300">
                 <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> Front Roll-Up Door (+Z)</span>
                 <span class="text-slate-600">|</span>
-                <span class="text-slate-400">Drag canvas to pan • Tap box to Move/Edit • ≥50% base support required to stack</span>
+                <span class="text-slate-400">Use Peel slider from any angle to hide foreground boxes • Tap box to Move/Edit</span>
             </div>
         </main>
 
@@ -965,9 +966,9 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
         // 2D Isometric Canvas state
         var canvas, ctx;
         var isoQuarter = 0; // 0, 1, 2, 3 (90-deg rotations)
-        var viewMode = 'iso'; // 'iso' | 'front' | 'left' | 'right' | 'top'
+        var viewMode = 'iso'; // 'iso' | 'front' | 'back' | 'left' | 'right' | 'top'
         var elevationSliceDepth = 0; // Inches peeled away from active camera side (0..120)
-        var sliceXrayGhost = false; // false = completely hide foreground boxes, true = 15% ghost outline
+        var sliceXrayGhost = false; // false = completely hide foreground boxes, true = 14% ghost outline
         var isoScale = 2.6;
         var panOffset = { x: 0, y: 20 };
         var pointerDownPos = { x: 0, y: 0 };
@@ -2257,7 +2258,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             showToast('Reset wall paint and panels to default.', 'info');
         }
 
-        /* --- 2D ISOMETRIC ("FAKED 3D") PROJECTION & RENDERING --- */
+        /* --- 2D ISOMETRIC ("FAKED 3D") PROJECTION & ALL-ANGLE FOREGROUND CULLING --- */
         function init2DCanvas() {
             canvas = document.getElementById('iso-canvas');
             if (!canvas) return;
@@ -2286,8 +2287,26 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             drawIsoScene();
         }
 
+        function updateSliceLabelUI() {
+            var axisLbl = document.getElementById('slice-axis-label');
+            if (!axisLbl) return;
+            if (viewMode === 'front') {
+                axisLbl.textContent = 'Peel Front (+Z):';
+            } else if (viewMode === 'back') {
+                axisLbl.textContent = 'Peel Back (Z=0):';
+            } else if (viewMode === 'left') {
+                axisLbl.textContent = 'Peel Left (X=0):';
+            } else if (viewMode === 'right') {
+                axisLbl.textContent = 'Peel Right (X=120):';
+            } else {
+                var cornerTags = ['Peel +X/+Z:', 'Peel +X/-Z:', 'Peel -X/-Z:', 'Peel -X/+Z:'];
+                axisLbl.textContent = cornerTags[isoQuarter] || 'Peel Near Sides:';
+            }
+        }
+
         function rotateIsoQuarter(delta) {
             isoQuarter = (isoQuarter + delta + 4) % 4;
+            updateSliceLabelUI();
             drawIsoScene();
         }
 
@@ -2310,6 +2329,11 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             drawIsoScene();
         }
 
+        function isElevationViewMode(mode) {
+            var m = mode || viewMode;
+            return m === 'front' || m === 'back' || m === 'left' || m === 'right';
+        }
+
         function setCameraView(view) {
             viewMode = view || 'iso';
             document.querySelectorAll('.cam-btn').forEach(function(btn) {
@@ -2319,17 +2343,8 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                     : 'cam-btn h-7 px-2 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-slate-800 transition';
             });
 
-            var sliceBar = document.getElementById('elevation-slice-bar');
-            var axisLbl = document.getElementById('slice-axis-label');
-            var isElevation = (viewMode === 'front' || viewMode === 'left' || viewMode === 'right');
-
-            if (sliceBar) {
-                sliceBar.classList.toggle('hidden', !isElevation);
-            }
-            if (axisLbl && isElevation) {
-                axisLbl.textContent = viewMode === 'front' ? 'Peel Front (+Z):' : (viewMode === 'left' ? 'Peel Left (X=0):' : 'Peel Right (X=120):');
-            }
-
+            var isElevation = isElevationViewMode(viewMode);
+            updateSliceLabelUI();
             panOffset = { x: 0, y: (viewMode === 'top' || isElevation) ? 0 : 22 };
             drawIsoScene();
         }
@@ -2350,13 +2365,19 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             var container = document.getElementById('canvas-container');
             var cw = (container && container.clientWidth) || 800;
             var ch = (container && container.clientHeight) || 600;
-            var isElevation = (viewMode === 'front' || viewMode === 'left' || viewMode === 'right');
+            var isElevation = isElevationViewMode(viewMode);
             var originX = cw * 0.5 + panOffset.x;
             var originY = ch * (viewMode === 'top' ? 0.5 : (isElevation ? 0.52 : 0.63)) + panOffset.y;
 
             if (viewMode === 'front') {
                 return {
                     x: originX + (lx - 60) * isoScale,
+                    y: originY + (60 - (ly || 0)) * isoScale
+                };
+            }
+            if (viewMode === 'back') {
+                return {
+                    x: originX + (60 - lx) * isoScale,
                     y: originY + (60 - (ly || 0)) * isoScale
                 };
             }
@@ -2399,12 +2420,15 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             var container = document.getElementById('canvas-container');
             var cw = (container && container.clientWidth) || 800;
             var ch = (container && container.clientHeight) || 600;
-            var isElevation = (viewMode === 'front' || viewMode === 'left' || viewMode === 'right');
+            var isElevation = isElevationViewMode(viewMode);
             var originX = cw * 0.5 + panOffset.x;
             var originY = ch * (viewMode === 'top' ? 0.5 : (isElevation ? 0.52 : 0.63)) + panOffset.y;
 
             if (viewMode === 'front') {
                 return { x: (sx - originX) / isoScale + 60, z: 60 };
+            }
+            if (viewMode === 'back') {
+                return { x: 60 - (sx - originX) / isoScale, z: 60 };
             }
             if (viewMode === 'left') {
                 return { x: 60, z: (sx - originX) / isoScale + 60 };
@@ -2472,20 +2496,34 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             }
         }
 
-        function isBoxCulledByElevationSlice(box) {
+        // Cull foreground boxes relative to the active viewing angle so far-wall boxes stay visible & interactive
+        function isBoxCulledByViewingAngle(box) {
             if (elevationSliceDepth <= 0) return false;
+
             if (viewMode === 'front') {
-                var cutoffZ = LOCKER_SIZE - elevationSliceDepth;
-                return (box.z + box.d) > cutoffZ;
+                return (box.z + box.d) > (LOCKER_SIZE - elevationSliceDepth);
+            }
+            if (viewMode === 'back') {
+                return box.z < elevationSliceDepth;
             }
             if (viewMode === 'left') {
                 return box.x < elevationSliceDepth;
             }
             if (viewMode === 'right') {
-                var cutoffX = LOCKER_SIZE - elevationSliceDepth;
-                return (box.x + box.w) > cutoffX;
+                return (box.x + box.w) > (LOCKER_SIZE - elevationSliceDepth);
             }
-            return false;
+
+            // Iso & Top: peel boxes along the two near sides closest to the rotated camera corner
+            if (isoQuarter === 0) {
+                return (box.x + box.w) > (LOCKER_SIZE - elevationSliceDepth) || (box.z + box.d) > (LOCKER_SIZE - elevationSliceDepth);
+            }
+            if (isoQuarter === 1) {
+                return (box.x + box.w) > (LOCKER_SIZE - elevationSliceDepth) || box.z < elevationSliceDepth;
+            }
+            if (isoQuarter === 2) {
+                return box.x < elevationSliceDepth || box.z < elevationSliceDepth;
+            }
+            return box.x < elevationSliceDepth || (box.z + box.d) > (LOCKER_SIZE - elevationSliceDepth);
         }
 
         function drawIsoScene() {
@@ -2501,16 +2539,49 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             ctx.fillStyle = grad;
             ctx.fillRect(0, 0, cw, ch);
 
-            var isElevation = (viewMode === 'front' || viewMode === 'left' || viewMode === 'right');
+            var isElevation = isElevationViewMode(viewMode);
             var cellSize = LOCKER_SIZE / 10;
 
             if (isElevation) {
-                var e00 = viewMode === 'front' ? toScreen(0, 0, 0) : (viewMode === 'left' ? toScreen(0, 0, 0) : toScreen(0, LOCKER_SIZE, 0));
-                var e10 = viewMode === 'front' ? toScreen(LOCKER_SIZE, 0, 0) : (viewMode === 'left' ? toScreen(0, LOCKER_SIZE, 0) : toScreen(0, 0, 0));
-                var e11 = viewMode === 'front' ? toScreen(LOCKER_SIZE, 0, LOCKER_SIZE) : (viewMode === 'left' ? toScreen(0, LOCKER_SIZE, LOCKER_SIZE) : toScreen(0, 0, LOCKER_SIZE));
-                var e01 = viewMode === 'front' ? toScreen(0, 0, LOCKER_SIZE) : (viewMode === 'left' ? toScreen(0, 0, LOCKER_SIZE) : toScreen(0, LOCKER_SIZE, LOCKER_SIZE));
+                var e00, e10, e11, e01, wallCfg, viewHeader, leftAxisLbl, rightAxisLbl;
+                if (viewMode === 'front') {
+                    e00 = toScreen(0, 0, 0);
+                    e10 = toScreen(LOCKER_SIZE, 0, 0);
+                    e11 = toScreen(LOCKER_SIZE, 0, LOCKER_SIZE);
+                    e01 = toScreen(0, 0, LOCKER_SIZE);
+                    wallCfg = lockerStudioState.backWall;
+                    viewHeader = 'FRONT VIEW → FACING BACK WALL (Z=0 • PEEL: ' + elevationSliceDepth + '")';
+                    leftAxisLbl = 'LEFT (X=0)';
+                    rightAxisLbl = 'RIGHT (X=120)';
+                } else if (viewMode === 'back') {
+                    e00 = toScreen(LOCKER_SIZE, LOCKER_SIZE, 0);
+                    e10 = toScreen(0, LOCKER_SIZE, 0);
+                    e11 = toScreen(0, LOCKER_SIZE, LOCKER_SIZE);
+                    e01 = toScreen(LOCKER_SIZE, LOCKER_SIZE, LOCKER_SIZE);
+                    wallCfg = { tint: '#064e3b' };
+                    viewHeader = 'BACK VIEW → FACING DOOR WALL (Z=120 • PEEL: ' + elevationSliceDepth + '")';
+                    leftAxisLbl = 'RIGHT (X=120)';
+                    rightAxisLbl = 'LEFT (X=0)';
+                } else if (viewMode === 'left') {
+                    e00 = toScreen(0, 0, 0);
+                    e10 = toScreen(0, LOCKER_SIZE, 0);
+                    e11 = toScreen(0, LOCKER_SIZE, LOCKER_SIZE);
+                    e01 = toScreen(0, 0, LOCKER_SIZE);
+                    wallCfg = lockerStudioState.rightWall;
+                    viewHeader = 'LEFT VIEW → FACING RIGHT WALL (X=120 • PEEL: ' + elevationSliceDepth + '")';
+                    leftAxisLbl = 'BACK (Z=0)';
+                    rightAxisLbl = 'FRONT DOOR (+Z)';
+                } else {
+                    e00 = toScreen(0, LOCKER_SIZE, 0);
+                    e10 = toScreen(0, 0, 0);
+                    e11 = toScreen(0, 0, LOCKER_SIZE);
+                    e01 = toScreen(0, LOCKER_SIZE, LOCKER_SIZE);
+                    wallCfg = lockerStudioState.leftWall;
+                    viewHeader = 'RIGHT VIEW → FACING LEFT WALL (X=0 • PEEL: ' + elevationSliceDepth + '")';
+                    leftAxisLbl = 'FRONT DOOR (+Z)';
+                    rightAxisLbl = 'BACK (Z=0)';
+                }
 
-                var wallCfg = viewMode === 'front' ? lockerStudioState.backWall : (viewMode === 'left' ? lockerStudioState.rightWall : lockerStudioState.leftWall);
                 drawQuad([e00, e10, e11, e01], hexToRgba((wallCfg && wallCfg.tint) || '#1e293b', 0.32), '#475569', 1.8);
 
                 ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
@@ -2527,19 +2598,14 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                 ctx.font = 'bold 11px JetBrains Mono, monospace';
                 ctx.fillStyle = '#38bdf8';
                 ctx.textAlign = 'center';
-                var viewHeader = viewMode === 'front'
-                    ? 'FRONT ELEVATION (LOOKING IN FROM DOOR +Z • SLICE: ' + elevationSliceDepth + '")'
-                    : (viewMode === 'left'
-                        ? 'LEFT WALL ELEVATION (LOOKING LEFT → RIGHT • SLICE: ' + elevationSliceDepth + '")'
-                        : 'RIGHT WALL ELEVATION (LOOKING RIGHT → LEFT • SLICE: ' + elevationSliceDepth + '")');
                 ctx.fillText(viewHeader, (e00.x + e10.x) * 0.5, e01.y - 12);
 
                 ctx.font = '10px JetBrains Mono, monospace';
                 ctx.fillStyle = '#94a3b8';
                 ctx.textAlign = 'left';
-                ctx.fillText(viewMode === 'front' ? 'LEFT (X=0)' : (viewMode === 'left' ? 'BACK (Z=0)' : 'FRONT DOOR (+Z)'), e00.x, e00.y + 15);
+                ctx.fillText(leftAxisLbl, e00.x, e00.y + 15);
                 ctx.textAlign = 'right';
-                ctx.fillText(viewMode === 'front' ? 'RIGHT (X=120)' : (viewMode === 'left' ? 'FRONT DOOR (+Z)' : 'BACK (Z=0)'), e10.x, e10.y + 15);
+                ctx.fillText(rightAxisLbl, e10.x, e10.y + 15);
                 ctx.restore();
             } else {
                 var f00 = toScreen(0, 0, 0);
@@ -2576,21 +2642,25 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                 }
 
                 if (viewMode !== 'top') {
-                    var bwCfg = lockerStudioState.backWall || { tint: '#1e293b', opacity: 0.35 };
-                    drawQuad([
-                        toScreen(0, 0, 0),
-                        toScreen(LOCKER_SIZE, 0, 0),
-                        toScreen(LOCKER_SIZE, 0, LOCKER_SIZE),
-                        toScreen(0, 0, LOCKER_SIZE)
-                    ], hexToRgba(bwCfg.tint, bwCfg.opacity), '#475569', 1.2);
+                    // Draw the two far walls behind the rotated isometric viewpoint so they never block boxes
+                    var farX = (isoQuarter === 0 || isoQuarter === 1) ? 0 : LOCKER_SIZE;
+                    var farZ = (isoQuarter === 0 || isoQuarter === 3) ? 0 : LOCKER_SIZE;
+                    var zWallCfg = farZ === 0 ? (lockerStudioState.backWall || { tint: '#1e293b', opacity: 0.35 }) : { tint: '#064e3b', opacity: 0.25 };
+                    var xWallCfg = farX === 0 ? (lockerStudioState.leftWall || { tint: '#0284c7', opacity: 0.45 }) : (lockerStudioState.rightWall || { tint: '#0284c7', opacity: 0.45 });
 
-                    var lwCfg = lockerStudioState.leftWall || { tint: '#0284c7', opacity: 0.45 };
                     drawQuad([
-                        toScreen(0, 0, 0),
-                        toScreen(0, LOCKER_SIZE, 0),
-                        toScreen(0, LOCKER_SIZE, LOCKER_SIZE),
-                        toScreen(0, 0, LOCKER_SIZE)
-                    ], hexToRgba(lwCfg.tint, lwCfg.opacity), '#475569', 1.2);
+                        toScreen(0, farZ, 0),
+                        toScreen(LOCKER_SIZE, farZ, 0),
+                        toScreen(LOCKER_SIZE, farZ, LOCKER_SIZE),
+                        toScreen(0, farZ, LOCKER_SIZE)
+                    ], hexToRgba(zWallCfg.tint, zWallCfg.opacity), '#475569', 1.2);
+
+                    drawQuad([
+                        toScreen(farX, 0, 0),
+                        toScreen(farX, LOCKER_SIZE, 0),
+                        toScreen(farX, LOCKER_SIZE, LOCKER_SIZE),
+                        toScreen(farX, 0, LOCKER_SIZE)
+                    ], hexToRgba(xWallCfg.tint, xWallCfg.opacity), '#475569', 1.2);
 
                     var panelSize = LOCKER_SIZE / 5;
                     var wPanels = lockerStudioState.paintedWallPanels || {};
@@ -2602,14 +2672,17 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                         if (isNaN(col) || isNaN(row)) return;
                         var y0 = row * panelSize, y1 = (row + 1) * panelSize;
                         var a0 = col * panelSize, a1 = (col + 1) * panelSize;
-                        if (wSide === 'back') {
+                        if (wSide === 'back' && farZ === 0) {
                             drawQuad([toScreen(a0, 0.2, y0), toScreen(a1, 0.2, y0), toScreen(a1, 0.2, y1), toScreen(a0, 0.2, y1)], hexToRgba(wPanels[key], 0.68), 'rgba(255,255,255,0.2)', 0.7);
-                        } else if (wSide === 'left') {
+                        } else if (wSide === 'left' && farX === 0) {
                             drawQuad([toScreen(0.2, a0, y0), toScreen(0.2, a1, y0), toScreen(0.2, a1, y1), toScreen(0.2, a0, y1)], hexToRgba(wPanels[key], 0.68), 'rgba(255,255,255,0.2)', 0.7);
                         }
                     });
 
                     (lockerStudioState.wallTexts || []).forEach(function(wt) {
+                        if (wt.wall === 'back' && farZ !== 0) return;
+                        if (wt.wall === 'left' && farX !== 0) return;
+                        if (wt.wall === 'right' && farX !== LOCKER_SIZE) return;
                         var pt = wt.wall === 'right'
                             ? toScreen(LOCKER_SIZE - 0.5, 60, wt.y || 96)
                             : (wt.wall === 'back' ? toScreen(60, 0.5, wt.y || 96) : toScreen(0.5, 60, wt.y || 96));
@@ -2638,20 +2711,21 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             var activeSearch = getActiveSearchQuery();
             var sortedBoxes = boxes.slice().sort(function(a, b) {
                 if (viewMode === 'front') return (a.z + a.d * 0.5) - (b.z + b.d * 0.5);
+                if (viewMode === 'back') return (b.z + b.d * 0.5) - (a.z + a.d * 0.5);
                 if (viewMode === 'left') return (b.x + b.w * 0.5) - (a.x + a.w * 0.5);
                 if (viewMode === 'right') return (a.x + a.w * 0.5) - (b.x + b.w * 0.5);
 
                 var da = (a.x + a.w / 2) + (a.z + a.d / 2) + (a.y + a.h / 2) * 0.35;
                 var db = (b.x + b.w / 2) + (b.z + b.d / 2) + (b.y + b.h / 2) * 0.35;
                 if (isoQuarter === 1) {
-                    da = (LOCKER_SIZE - (a.x + a.w / 2)) + (a.z + a.d / 2) + (a.y + a.h / 2) * 0.35;
-                    db = (LOCKER_SIZE - (b.x + b.w / 2)) + (b.z + b.d / 2) + (b.y + b.h / 2) * 0.35;
+                    da = (a.x + a.w / 2) + (LOCKER_SIZE - (a.z + a.d / 2)) + (a.y + a.h / 2) * 0.35;
+                    db = (b.x + b.w / 2) + (LOCKER_SIZE - (b.z + b.d / 2)) + (b.y + b.h / 2) * 0.35;
                 } else if (isoQuarter === 2) {
                     da = (LOCKER_SIZE - (a.x + a.w / 2)) + (LOCKER_SIZE - (a.z + a.d / 2)) + (a.y + a.h / 2) * 0.35;
                     db = (LOCKER_SIZE - (b.x + b.w / 2)) + (LOCKER_SIZE - (b.z + b.d / 2)) + (b.y + b.h / 2) * 0.35;
                 } else if (isoQuarter === 3) {
-                    da = (a.x + a.w / 2) + (LOCKER_SIZE - (a.z + a.d / 2)) + (a.y + a.h / 2) * 0.35;
-                    db = (b.x + b.w / 2) + (LOCKER_SIZE - (b.z + b.d / 2)) + (b.y + b.h / 2) * 0.35;
+                    da = (LOCKER_SIZE - (a.x + a.w / 2)) + (a.z + a.d / 2) + (a.y + a.h / 2) * 0.35;
+                    db = (LOCKER_SIZE - (b.x + b.w / 2)) + (b.z + b.d / 2) + (b.y + b.h / 2) * 0.35;
                 }
                 return da - db;
             });
@@ -2659,7 +2733,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             renderedBoxHitboxes = [];
 
             sortedBoxes.forEach(function(box) {
-                var culled = isElevation && isBoxCulledByElevationSlice(box);
+                var culled = isBoxCulledByViewingAngle(box);
                 if (culled && !sliceXrayGhost) return;
 
                 var isSearched = activeSearch.length > 0 && boxMatchesSearchQuery(box, activeSearch);
@@ -2696,6 +2770,8 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                     drawQuad([t00, t10, t11, t01], shadeHex(baseHex, 14), strokeCol, strokeW);
                 } else if (viewMode === 'front') {
                     drawQuad([b01, b11, t11, t01], shadeHex(baseHex, 4), strokeCol, strokeW);
+                } else if (viewMode === 'back') {
+                    drawQuad([b10, b00, t00, t10], shadeHex(baseHex, 4), strokeCol, strokeW);
                 } else if (viewMode === 'left') {
                     drawQuad([b00, b01, t01, t00], shadeHex(baseHex, 4), strokeCol, strokeW);
                 } else if (viewMode === 'right') {
@@ -2792,7 +2868,6 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             var sy = clientY - rect.top;
             var tintHex = (document.getElementById('wall-tint-color') && document.getElementById('wall-tint-color').value) || '#0284c7';
 
-            // Check back wall (z=0) or left wall (x=0) at sample heights
             var bestWall = null;
             var bestDist = Infinity;
             for (var r = 0; r < 5; r++) {
@@ -2849,7 +2924,6 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                 }
             }
 
-            // Default canvas drag pans the 2D isometric view smoothly on both mobile & desktop
             isPanningCanvas = true;
             panStartOffset = { x: panOffset.x, y: panOffset.y };
         }
@@ -2871,7 +2945,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                 var sx = event.clientX - rect.left;
                 var sy = event.clientY - rect.top;
 
-                if (viewMode === 'front' || viewMode === 'left' || viewMode === 'right') {
+                if (isElevationViewMode(viewMode)) {
                     var container = document.getElementById('canvas-container');
                     var cw = (container && container.clientWidth) || 800;
                     var ch = (container && container.clientHeight) || 600;
@@ -2884,6 +2958,8 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
 
                     if (viewMode === 'front') {
                         rawX = Math.max(0, Math.min(LOCKER_SIZE - box.w, Math.round((sx - originX) / isoScale + 60 - box.w / 2)));
+                    } else if (viewMode === 'back') {
+                        rawX = Math.max(0, Math.min(LOCKER_SIZE - box.w, Math.round(60 - (sx - originX) / isoScale - box.w / 2)));
                     } else if (viewMode === 'left') {
                         rawZ = Math.max(0, Math.min(LOCKER_SIZE - box.d, Math.round((sx - originX) / isoScale + 60 - box.d / 2)));
                     } else if (viewMode === 'right') {
@@ -3013,7 +3089,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             drawIsoScene();
         }
 
-        /* --- 50% BASE SUPPORT AREA & GRAVITY ENGINE (STOPS FLOATING ON BARELY-TOUCHING BOXES) --- */
+        /* --- 50% BASE SUPPORT AREA & GRAVITY ENGINE --- */
         function getOverlapAreaXZ(a, b) {
             var ox = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
             var oz = Math.max(0, Math.min(a.z + a.d, b.z + b.d) - Math.max(a.z, b.z));
@@ -3030,7 +3106,6 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                 var other = boxes[i];
                 if (!other || other.id === ignoreBoxId) continue;
                 var otherTop = (Number(other.y) || 0) + (Number(other.h) || 0);
-                // Box top aligns with candidateY (within 1 inch tolerance)
                 if (Math.abs(otherTop - candidateY) <= 1) {
                     supportedArea += getOverlapAreaXZ(probe, other);
                 }
@@ -3856,201 +3931,190 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             rebuildPartDimensionMemory();
             recordActivity('Self (Lead Tech)', alsoPlace ? 'Restored Box to Locker' : 'Logged Box Dimensions', tagId, partName, alsoPlace ? 'Re-added to locker' : 'Recorded dimensions in log', boxObj);
             document.getElementById('manual-log-box-form').reset();
+            document.getElementById('mlog-place-check').checked = true;
             document.getElementById('manual-log-box-form').classList.add('hidden');
-            showToast((alsoPlace ? 'Restored Box #' : 'Logged dimensions for Box #') + tagId + '.', 'success');
+            showToast(alsoPlace ? 'Restored #' + tagId + ' & logged dimensions.' : 'Logged #' + tagId + ' dimensions.', 'success');
         }
 
-        function restoreBoxFromLogIndex(idx) {
-            var entry = activityLogs[idx];
-            if (!entry || !entry.boxSnapshot) return;
-            var snap = entry.boxSnapshot;
-            var w = Math.max(1, Math.min(LOCKER_SIZE, Number(snap.w) || 18));
-            var d = Math.max(1, Math.min(LOCKER_SIZE, Number(snap.d) || 18));
-            var h = Math.max(1, Math.min(LOCKER_SIZE, Number(snap.h) || 12));
-            var pos = { x: Number(snap.x) || 0, y: Number(snap.y) || 0, z: Number(snap.z) || 0 };
-            if (!isValidPlacement({ x: pos.x, y: pos.y, z: pos.z, w: w, d: d, h: h }, null)) pos = findSmartPosition(w, d, h, null);
-            pushUndoState('Restore Box #' + (snap.tagId || '00'));
-            var restoredBox = { id: generateUuid(), tagId: snap.tagId || entry.tagId || '00', partName: snap.partName || entry.partName || 'Restored Box', partDescription: snap.partDescription || '', w: w, d: d, h: h, x: pos.x, y: pos.y, z: pos.z, color: snap.color || '#38bdf8' };
-            boxes.push(restoredBox);
-            cloudUpsertBox(restoredBox);
-            recordActivity('Self (Lead Tech)', 'Restored Box from Log', restoredBox.tagId, restoredBox.partName, 'Restored to locker', restoredBox);
-            drawIsoScene(); renderInventoryList(); updateStats();
-            showToast('Restored Box #' + restoredBox.tagId + ' to locker.', 'success');
-        }
-
-        var loadedBackupSnapshots = [];
         function toggleBackupRestoreDrawer() {
             var drawer = document.getElementById('backup-restore-drawer');
             if (!drawer) return;
-            var willOpen = drawer.classList.contains('hidden');
             drawer.classList.toggle('hidden');
-            if (willOpen) loadAndRenderBackupSnapshots();
-        }
-
-        function normalizeSnapshotRecord(rawObj, fallbackTime, fallbackSource) {
-            if (!rawObj) return null;
-            var boxArr = Array.isArray(rawObj.boxes) ? rawObj.boxes : (Array.isArray(rawObj) ? rawObj : null);
-            if (!boxArr) return null;
-            return {
-                timeLabel: rawObj.exportedAt ? new Date(rawObj.exportedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : (fallbackTime || 'Saved Snapshot'),
-                sourceLabel: rawObj.backupType ? (fallbackSource + ' (' + rawObj.backupType + ')') : fallbackSource,
-                boxes: boxArr
-            };
-        }
-
-        function loadAndRenderBackupSnapshots() {
-            var listEl = document.getElementById('backup-snapshots-list');
-            if (!listEl) return;
-            loadedBackupSnapshots = [];
-            try {
-                var rawLocal = localStorage.getItem(LOCAL_ROLLING_BACKUP_KEY);
-                if (rawLocal) {
-                    var localArr = JSON.parse(rawLocal);
-                    if (Array.isArray(localArr)) localArr.forEach(function(item) { var norm = normalizeSnapshotRecord(item, '', 'Browser Backup'); if (norm && norm.boxes.length > 0) loadedBackupSnapshots.push(norm); });
-                }
-            } catch (e) {}
-            renderBackupSnapshotsList();
+            if (!drawer.classList.contains('hidden')) renderBackupSnapshotsList();
         }
 
         function renderBackupSnapshotsList() {
-            var listEl = document.getElementById('backup-snapshots-list');
-            if (!listEl) return;
-            if (loadedBackupSnapshots.length === 0) {
-                listEl.innerHTML = '<div class="text-slate-500 text-[11px] py-2">No saved backups found yet. Use "Import JSON File" above.</div>';
+            var container = document.getElementById('backup-snapshots-list');
+            if (!container) return;
+            var localSnaps = [];
+            try {
+                var raw = localStorage.getItem(LOCAL_ROLLING_BACKUP_KEY);
+                if (raw) localSnaps = JSON.parse(raw);
+            } catch (e) {}
+            if (!Array.isArray(localSnaps)) localSnaps = [];
+
+            if (localSnaps.length === 0) {
+                container.innerHTML = '<div class="text-slate-500 text-[11px] py-1">No local snapshots saved yet. Import a JSON backup file above.</div>';
                 return;
             }
-            listEl.innerHTML = loadedBackupSnapshots.map(function(snap, sIdx) {
-                return '<div class="bg-slate-900 border border-slate-800 rounded-lg p-2 flex items-center justify-between gap-2">' +
-                    '<div><span class="font-semibold text-white">' + escapeHtml(snap.sourceLabel) + '</span> <span class="text-[10px] font-mono text-slate-400">' + escapeHtml(snap.timeLabel) + ' • ' + snap.boxes.length + ' boxes</span></div>' +
-                    '<button type="button" onclick="restoreFullBackupSnapshot(' + sIdx + ')" class="px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold">Restore All</button></div>';
+            window._loadedBackupPayloads = localSnaps;
+            container.innerHTML = localSnaps.map(function(snap, idx) {
+                var dt = snap.exportedAt ? new Date(snap.exportedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Snapshot';
+                var count = Array.isArray(snap.boxes) ? snap.boxes.length : 0;
+                return (
+                    '<div class="bg-slate-900 border border-slate-800 rounded-lg p-2 flex items-center justify-between gap-2">' +
+                        '<div><div class="font-bold text-slate-200">' + escapeHtml(dt) + ' • ' + count + ' boxes</div>' +
+                        '<div class="text-[10px] text-slate-400">Source: ' + escapeHtml(snap.backupType || 'local') + '</div></div>' +
+                        '<div class="flex items-center gap-1.5">' +
+                            '<button type="button" onclick="applyLoadedBackupPayload(' + idx + ', false)" class="px-2 py-1 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-[10px] font-semibold">Learn Dims</button>' +
+                            '<button type="button" onclick="applyLoadedBackupPayload(' + idx + ', true)" class="px-2 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold">Restore All</button>' +
+                        '</div>' +
+                    '</div>'
+                );
             }).join('');
         }
 
-        function restoreFullBackupSnapshot(sIdx) {
-            var snap = loadedBackupSnapshots[sIdx];
-            if (!snap || !Array.isArray(snap.boxes) || snap.boxes.length === 0) return;
-            pushUndoState('Restore Full Backup');
-            boxes = snap.boxes.map(function(src) {
-                var w = Math.max(1, Math.min(LOCKER_SIZE, Number(src.w) || 18));
-                var d = Math.max(1, Math.min(LOCKER_SIZE, Number(src.d) || 18));
-                var h = Math.max(1, Math.min(LOCKER_SIZE, Number(src.h) || 12));
-                return {
-                    id: src.id || generateUuid(), tagId: String(src.tagId || '00').slice(0, 8),
-                    partName: src.partName || 'Restored Box', partDescription: src.partDescription || '',
-                    w: w, d: d, h: h,
-                    x: Math.max(0, Math.min(LOCKER_SIZE - w, Number(src.x) || 0)),
-                    y: Math.max(0, Math.min(LOCKER_SIZE - h, Number(src.y) || 0)),
-                    z: Math.max(0, Math.min(LOCKER_SIZE - d, Number(src.z) || 0)),
-                    color: src.color || '#38bdf8'
-                };
-            });
-            cloudUpsertManyBoxes(boxes);
-            drawIsoScene(); renderInventoryList(); updateStats();
-            showToast('Restored ' + boxes.length + ' boxes from backup.', 'success');
-        }
-
         function handleBackupFileUpload(event) {
-            var file = event.target && event.target.files && event.target.files[0];
+            var file = event.target && event.target.files ? event.target.files[0] : null;
             if (!file) return;
             var reader = new FileReader();
             reader.onload = function(e) {
                 try {
                     var parsed = JSON.parse(e.target.result);
-                    var norm = normalizeSnapshotRecord(parsed, file.name, 'Imported File');
-                    if (norm && norm.boxes.length > 0) {
-                        loadedBackupSnapshots.unshift(norm);
-                        renderBackupSnapshotsList();
-                        showToast('Loaded ' + norm.boxes.length + ' boxes from ' + file.name + '.', 'success');
-                    }
-                } catch (err) { showToast('Invalid JSON backup file.', 'error'); }
+                    var importedBoxes = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.boxes) ? parsed.boxes : null);
+                    if (!importedBoxes) { showToast('Invalid backup JSON format.', 'error'); return; }
+                    if (!Array.isArray(window._loadedBackupPayloads)) window._loadedBackupPayloads = [];
+                    window._loadedBackupPayloads.unshift({ exportedAt: (parsed && parsed.exportedAt) || new Date().toISOString(), backupType: file.name, boxes: importedBoxes });
+                    applyLoadedBackupPayload(0, false);
+                    renderBackupSnapshotsList();
+                } catch (err) { showToast('Could not parse backup JSON file.', 'error'); }
             };
             reader.readAsText(file);
             event.target.value = '';
         }
 
+        function applyLoadedBackupPayload(idx, replaceLocker) {
+            var list = window._loadedBackupPayloads || [];
+            var snap = list[idx];
+            if (!snap || !Array.isArray(snap.boxes)) return;
+            snap.boxes.forEach(function(b) {
+                if (b && b.partName && b.w && b.d && b.h) {
+                    savePartDimensionMemory(b.partName, Number(b.w), Number(b.d), Number(b.h), b.color || '#38bdf8', b.partDescription || '', b.tagId);
+                }
+            });
+            rebuildPartDimensionMemory();
+            if (replaceLocker) {
+                pushUndoState('Restore Backup');
+                boxes = snap.boxes.map(function(b) {
+                    return {
+                        id: b.id || generateUuid(), tagId: String(b.tagId || '00').slice(0, 8),
+                        partName: b.partName || 'Equipment Item', partDescription: b.partDescription || '',
+                        w: Math.max(1, Math.min(LOCKER_SIZE, Math.round(Number(b.w) || 18))),
+                        d: Math.max(1, Math.min(LOCKER_SIZE, Math.round(Number(b.d) || 18))),
+                        h: Math.max(1, Math.min(LOCKER_SIZE, Math.round(Number(b.h) || 12))),
+                        x: Math.max(0, Math.min(LOCKER_SIZE, Math.round(Number(b.x) || 0))),
+                        y: Math.max(0, Math.min(LOCKER_SIZE, Math.round(Number(b.y) || 0))),
+                        z: Math.max(0, Math.min(LOCKER_SIZE, Math.round(Number(b.z) || 0))),
+                        color: b.color || '#38bdf8'
+                    };
+                });
+                applyGravityToAllBoxes();
+                cloudUpsertManyBoxes(boxes);
+                drawIsoScene(); renderInventoryList(); updateStats();
+                showToast('Restored ' + boxes.length + ' boxes from backup.', 'success');
+            } else {
+                showToast('Loaded dimensions for ' + snap.boxes.length + ' parts from backup.', 'success');
+            }
+        }
+
+        function restoreBoxFromLog(idx) {
+            var item = activityLogs[idx];
+            if (!item || !item.boxSnapshot) { showToast('No dimension snapshot attached to this log.', 'warning'); return; }
+            var snap = item.boxSnapshot;
+            pushUndoState('Restore Box #' + snap.tagId);
+            var pos = findSmartPosition(snap.w, snap.d, snap.h, null);
+            var restoredBox = {
+                id: generateUuid(), tagId: String(snap.tagId || '00').slice(0, 8),
+                partName: snap.partName || 'Equipment Item', partDescription: snap.partDescription || '',
+                w: snap.w, d: snap.d, h: snap.h, x: pos.x, y: pos.y, z: pos.z, color: snap.color || '#38bdf8'
+            };
+            boxes.push(restoredBox);
+            cloudUpsertBox(restoredBox);
+            recordActivity('Self (Lead Tech)', 'Restored Box from Log', restoredBox.tagId, restoredBox.partName, 'Re-added to locker', restoredBox);
+            drawIsoScene(); renderInventoryList(); updateStats(); closeModal('modal-logs');
+            showToast('Restored #' + restoredBox.tagId + ' (' + restoredBox.w + '×' + restoredBox.d + '×' + restoredBox.h + '") to locker.', 'success');
+        }
+
         function renderActivityLogs() {
-            var listEl = document.getElementById('activity-log-list');
-            var visibleLogs = activityLogs.filter(function(l) { return l.tagId !== 'BAK'; });
+            var logEl = document.getElementById('activity-log-list');
+            var visibleLogs = activityLogs.filter(function(item) { return item.tagId !== 'BAK' && item.action !== 'Backup Downloaded'; });
             if (visibleLogs.length === 0) {
-                listEl.innerHTML = '<div class="text-center py-8 px-4 bg-slate-950/50 border border-slate-800/80 rounded-xl text-slate-400 text-xs">No technician pull or restack logs recorded yet.</div>';
+                logEl.innerHTML = '<div class="text-center py-8 px-4 bg-slate-950/50 border border-slate-800/80 rounded-xl text-slate-400 text-xs">No technician actions recorded yet.</div>';
                 return;
             }
-            listEl.innerHTML = visibleLogs.map(function(log) {
-                var origIdx = activityLogs.indexOf(log);
-                var isThirdParty = log.tech.indexOf('3rd-Party') !== -1;
-                var canRestore = Boolean(log.boxSnapshot && log.boxSnapshot.w && log.boxSnapshot.d && log.boxSnapshot.h);
+            logEl.innerHTML = visibleLogs.map(function(item) {
+                var realIdx = activityLogs.indexOf(item);
+                var isThirdParty = item.tech.indexOf('3rd-Party') !== -1;
+                var canRestore = Boolean(item.boxSnapshot && item.boxSnapshot.w && item.boxSnapshot.d && item.boxSnapshot.h);
+                var dimBadge = canRestore ? '<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-emerald-300">' + item.boxSnapshot.w + '×' + item.boxSnapshot.d + '×' + item.boxSnapshot.h + '"</span>' : '';
+                var prBadge = item.partRequestNumber ? '<span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300">PR #' + escapeHtml(item.partRequestNumber) + '</span>' : '';
                 return (
                     '<div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/90 text-xs space-y-1">' +
                         '<div class="flex items-center justify-between gap-2">' +
-                            '<span class="font-semibold px-2 py-0.5 rounded text-[10px] ' + (isThirdParty ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-sky-500/15 text-sky-300 border border-sky-500/30') + '">' + escapeHtml(log.tech) + '</span>' +
-                            '<div class="flex items-center gap-2">' +
-                                (canRestore ? '<button type="button" onclick="restoreBoxFromLogIndex(' + origIdx + ')" class="px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[10px] font-semibold transition">Re-Add Box</button>' : '') +
-                                '<span class="font-mono text-[10px] text-slate-500">' + escapeHtml(log.time) + '</span>' +
+                            '<span class="font-bold ' + (isThirdParty ? 'text-amber-400' : 'text-sky-400') + '">' + escapeHtml(item.tech) + '</span>' +
+                            '<div class="flex items-center gap-1.5">' + dimBadge + prBadge +
+                                (canRestore ? '<button type="button" onclick="restoreBoxFromLog(' + realIdx + ')" class="px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-[10px] font-bold">Re-Add</button>' : '') +
+                                '<span class="text-[10px] font-mono text-slate-500">' + escapeHtml(item.time) + '</span>' +
                             '</div>' +
                         '</div>' +
-                        '<div class="font-medium text-white flex items-center gap-1.5 flex-wrap">' +
-                            '<span class="font-mono font-bold text-[11px] px-1.5 py-0.2 rounded bg-amber-500 text-slate-950">#' + escapeHtml(log.tagId || '--') + '</span>' +
-                            '<span>' + escapeHtml(log.action) + ': <span class="text-sky-300">' + escapeHtml(log.partName) + '</span></span>' +
-                            (log.partRequestNumber ? '<span class="font-mono font-bold text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">PR #' + escapeHtml(log.partRequestNumber) + '</span>' : '') +
-                        '</div>' +
-                        (log.note ? '<div class="text-[11px] text-slate-400">Note: ' + escapeHtml(log.note) + '</div>' : '') +
+                        '<div class="text-slate-200 font-medium">' + escapeHtml(item.action) + ' • <span class="font-mono text-amber-300">#' + escapeHtml(item.tagId) + '</span> ' + escapeHtml(item.partName) + '</div>' +
+                        (item.note ? '<div class="text-[11px] text-slate-400 italic">' + escapeHtml(item.note) + '</div>' : '') +
                     '</div>'
                 );
             }).join('');
         }
 
         function updateStats() {
-            var totalBoxes = boxes.length;
-            var totalCuIn = boxes.reduce(function(sum, b) { return sum + (b.w * b.d * b.h); }, 0);
+            document.getElementById('stat-boxes').textContent = boxes.length;
+            var totalCuIn = boxes.reduce(function(acc, b) { return acc + (b.w * b.d * b.h); }, 0);
             var totalCuFt = totalCuIn / 1728;
             var pct = Math.min(100, Math.round((totalCuFt / 1000) * 100));
-            document.getElementById('stat-boxes').textContent = totalBoxes;
             document.getElementById('stat-volume').textContent = totalCuFt.toFixed(1) + ' / 1,000 ft³';
             document.getElementById('stat-percent').textContent = pct + '%';
         }
 
-        function exportData(isAutoTrigger) {
-            var payload = buildBackupPayload(isAutoTrigger ? 'hourly-auto' : 'manual');
+        function exportData(isAutoScheduled) {
+            var payload = buildBackupPayload(isAutoScheduled ? 'hourly-auto' : 'manual');
+            var stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
             var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             var url = URL.createObjectURL(blob);
             var a = document.createElement('a');
-            var now = new Date();
-            var datePart = now.toISOString().slice(0, 10);
-            var timePart = String(now.getHours()).padStart(2, '0') + '-' + String(now.getMinutes()).padStart(2, '0');
             a.href = url;
-            a.download = isAutoTrigger ? ('KelownaInventory-AutoBackup-' + datePart + '_' + timePart + '.json') : ('KelownaInventory-' + datePart + '.json');
-            document.body.appendChild(a);
+            a.download = 'KelownaInventory-backup-' + stamp + '.json';
             a.click();
-            document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            showToast(isAutoTrigger ? ('Hourly auto-backup JSON downloaded (' + timePart + ').') : 'Downloaded KelownaInventory JSON backup.', 'success');
+            saveRollingLocalBackup(isAutoScheduled ? 'hourly-auto' : 'manual');
+            if (!isAutoScheduled) showToast('Exported KelownaInventory JSON backup.', 'success');
         }
 
         function escapeHtml(str) {
-            if (!str) return '';
-            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
 
         window.addEventListener('DOMContentLoaded', function() {
             if (window.lucide) lucide.createIcons();
             loadVendorLegend();
             loadLockerStudioState();
-            init2DCanvas();
-            syncWallControlsFromState();
             updateStudioTileCountUI();
+            syncWallControlsFromState();
+            boxes = JSON.parse(JSON.stringify(DEFAULT_BOXES));
+            applyGravityToAllBoxes();
+            init2DCanvas();
+            renderInventoryList();
+            updateStats();
+            updateSelectionUI();
             startHourlyAutoBackup();
-
-            if (SUPABASE_URL.trim() && SUPABASE_ANON_KEY.trim()) {
-                connectSupabaseClient(SUPABASE_URL.trim(), SUPABASE_ANON_KEY.trim(), false);
-            } else {
-                boxes = DEFAULT_BOXES.map(function(b) { return Object.assign({}, b); });
-                updateSyncBadgeUI();
-                updateSelectionUI();
-                rebuildPartDimensionMemory();
-                drawIsoScene();
-                renderInventoryList();
-                updateStats();
-            }
+            connectSupabaseClient(SUPABASE_URL, SUPABASE_ANON_KEY, false);
         });
     </script>
 </body>
