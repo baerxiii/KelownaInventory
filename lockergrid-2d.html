@@ -534,7 +534,6 @@
                     <button type="button" onclick="exportExcel()" class="text-[11px] bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 px-2 py-1 rounded-lg font-semibold transition">Excel</button>
                     <button type="button" onclick="toggleBackupRestoreDrawer()" class="text-[11px] bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 px-2 py-1 rounded-lg font-semibold transition">Past Backups</button>
                     <button type="button" onclick="toggleManualLogBoxForm()" class="text-[11px] bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 px-2 py-1 rounded-lg font-semibold transition">+ Log / Restore Box</button>
-                    <button onclick="clearLogs()" class="text-[11px] text-rose-400 hover:text-rose-300 px-2 py-1 rounded hover:bg-rose-950/40">Clear</button>
                     <button onclick="closeModal('modal-logs')" class="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
@@ -3850,14 +3849,6 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             activityLogs.unshift(entry);
             cloudInsertLog(entry);
             if (!document.getElementById('modal-logs').classList.contains('hidden')) renderActivityLogs();
-        }
-
-        function clearLogs() {
-            activityLogs = [];
-            renderActivityLogs();
-            if (supabaseClient && isSupabaseConnected) {
-                supabaseClient.from(LOGS_TABLE).delete().neq('id', '00000000-0000-0000-0000-000000000000').then(function() {});
-            }
         }
 
         function getFilteredBoxes() {
