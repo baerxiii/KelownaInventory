@@ -2794,8 +2794,12 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                 } else if (viewMode === 'right') {
                     drawQuad([b11, b10, t10, t11], shadeHex(baseHex, 4), strokeCol, strokeW);
                 } else {
-                    drawQuad([b01, b11, t11, t01], shadeHex(baseHex, -18), strokeCol, strokeW);
-                    drawQuad([b10, b11, t11, t10], shadeHex(baseHex, -6), strokeCol, strokeW);
+                    var nearZFace = (isoQuarter === 0 || isoQuarter === 3)
+                        ? [b01, b11, t11, t01] : [b00, b10, t10, t00];
+                    var nearXFace = (isoQuarter === 0 || isoQuarter === 1)
+                        ? [b10, b11, t11, t10] : [b00, b01, t01, t00];
+                    drawQuad(nearZFace, shadeHex(baseHex, -18), strokeCol, strokeW);
+                    drawQuad(nearXFace, shadeHex(baseHex, -6), strokeCol, strokeW);
                     drawQuad([t00, t10, t11, t01], shadeHex(baseHex, 16), strokeCol, strokeW);
                 }
                 ctx.restore();
