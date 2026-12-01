@@ -501,7 +501,6 @@
                     <p class="text-[11px] text-slate-400">Synced history of Self & 3rd-Party tech pulls</p>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button onclick="clearLogs()" class="text-[11px] text-slate-400 hover:text-rose-400 px-2 py-1 rounded bg-slate-800">Clear</button>
                     <button onclick="closeModal('modal-logs')" class="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
@@ -1997,12 +1996,6 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.locker_logs;</pre>
             activityLogs.unshift(entry);
             if (activityLogs.length > 50) activityLogs.pop();
             cloudInsertLog(entry);
-            renderActivityLogs();
-        }
-
-        function clearLogs() {
-            activityLogs = [];
-            saveLocalFallback();
             renderActivityLogs();
         }
 

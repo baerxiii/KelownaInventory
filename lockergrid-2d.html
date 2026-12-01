@@ -213,6 +213,7 @@
             <div id="free-move-banner" class="hidden absolute top-14 left-3 right-3 sm:right-auto z-10 bg-slate-900/95 backdrop-blur border border-sky-400/50 text-sky-100 px-2.5 py-2 rounded-2xl text-xs font-semibold flex flex-wrap items-center gap-1.5 shadow-xl max-w-2xl">
                 <span class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse shrink-0"></span>
                 <span id="free-move-label" class="font-mono text-[11px] mr-1">#01 • X:0" Y:0" Z:0"</span>
+                <span id="free-move-placement-status" aria-live="polite" class="text-[10px] text-emerald-300">Placement preview: valid</span>
                 <button type="button" id="btn-step-size" onclick="toggleMoveStepSize()" class="h-7 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-mono text-amber-300">Step: 6"</button>
                 <button type="button" id="btn-auto-stack-toggle" onclick="toggleFreeMoveAutoStack()" class="h-7 px-2 rounded-lg bg-sky-500/20 border border-sky-400/50 text-[11px] font-semibold text-sky-300">Auto-Stack: ON</button>
                 <div class="flex items-center gap-1 flex-wrap">
@@ -469,23 +470,23 @@
                 <div class="bg-slate-950/70 p-2.5 rounded-xl border border-slate-800 space-y-2">
                     <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Position in 120" Locker</div>
                     <div>
-                        <div class="flex justify-between text-[11px] font-mono mb-0.5">
+                        <div class="flex items-center justify-between gap-2 text-[11px] font-mono mb-0.5">
                             <span class="text-slate-400">Pos X (Left → Right)</span>
-                            <span id="insp-x-val" class="text-white">0"</span>
+                            <input type="number" id="insp-x-number" min="0" max="120" step="1" onchange="setSelectedBoxPosition('x', this.value)" class="w-16 bg-slate-900 border border-slate-700 focus:border-sky-500 rounded px-1.5 py-0.5 text-right text-white outline-none" aria-label="Exact X position in inches">
                         </div>
                         <input type="range" id="insp-x" min="0" max="100" onpointerdown="captureSliderUndo()" oninput="moveSelectedBox('x', this.value)" onchange="commitBoxMove()">
                     </div>
                     <div>
-                        <div class="flex justify-between text-[11px] font-mono mb-0.5">
+                        <div class="flex items-center justify-between gap-2 text-[11px] font-mono mb-0.5">
                             <span class="text-slate-400">Pos Z (Back → Door)</span>
-                            <span id="insp-z-val" class="text-white">0"</span>
+                            <input type="number" id="insp-z-number" min="0" max="120" step="1" onchange="setSelectedBoxPosition('z', this.value)" class="w-16 bg-slate-900 border border-slate-700 focus:border-sky-500 rounded px-1.5 py-0.5 text-right text-white outline-none" aria-label="Exact Z position in inches">
                         </div>
                         <input type="range" id="insp-z" min="0" max="100" onpointerdown="captureSliderUndo()" oninput="moveSelectedBox('z', this.value)" onchange="commitBoxMove()">
                     </div>
                     <div>
-                        <div class="flex justify-between text-[11px] font-mono mb-0.5">
+                        <div class="flex items-center justify-between gap-2 text-[11px] font-mono mb-0.5">
                             <span class="text-slate-400">Pos Y (Floor → Stack Top)</span>
-                            <span id="insp-y-val" class="text-white">0"</span>
+                            <input type="number" id="insp-y-number" min="0" max="120" step="1" onchange="setSelectedBoxPosition('y', this.value)" class="w-16 bg-slate-900 border border-slate-700 focus:border-sky-500 rounded px-1.5 py-0.5 text-right text-white outline-none" aria-label="Exact Y position in inches">
                         </div>
                         <input type="range" id="insp-y" min="0" max="100" onpointerdown="captureSliderUndo()" oninput="moveSelectedBox('y', this.value)" onchange="commitBoxMove()">
                     </div>
@@ -534,7 +535,6 @@
                     <button type="button" onclick="exportExcel()" class="text-[11px] bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 px-2 py-1 rounded-lg font-semibold transition">Excel</button>
                     <button type="button" onclick="toggleBackupRestoreDrawer()" class="text-[11px] bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 px-2 py-1 rounded-lg font-semibold transition">Past Backups</button>
                     <button type="button" onclick="toggleManualLogBoxForm()" class="text-[11px] bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 px-2 py-1 rounded-lg font-semibold transition">+ Log / Restore Box</button>
-                    <button onclick="clearLogs()" class="text-[11px] text-rose-400 hover:text-rose-300 px-2 py-1 rounded hover:bg-rose-950/40">Clear</button>
                     <button onclick="closeModal('modal-logs')" class="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
@@ -2730,6 +2730,16 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                 return da - db;
             });
 
+            var movePreviewBox = isFreeMoveMode && tappedBoxId
+                ? boxes.find(function(b) { return b.id === tappedBoxId; })
+                : null;
+            var movePreviewSupportRatio = movePreviewBox && movePreviewBox.y > 0
+                ? getSupportRatioAtElevation(movePreviewBox.x, movePreviewBox.z, movePreviewBox.w, movePreviewBox.d, movePreviewBox.y, movePreviewBox.id)
+                : 0;
+            var hasValidMovePreviewSupport = !!movePreviewBox &&
+                movePreviewSupportRatio >= MIN_SUPPORT_RATIO &&
+                isValidPlacement(movePreviewBox, movePreviewBox.id);
+
             renderedBoxHitboxes = [];
 
             sortedBoxes.forEach(function(box) {
@@ -2740,9 +2750,12 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                 var isVendorFiltered = activeVendorFilterDigit && String(box.tagId || '').trim().charAt(0) === activeVendorFilterDigit;
                 var isSelected = box.id === selectedBoxId || isBoxChecked(box.id) || isSearched || isVendorFiltered || box.id === tappedBoxId;
                 var isDragged = isDraggingBox && box.id === draggedBoxId;
+                var isStackSupport = hasValidMovePreviewSupport && box.id !== movePreviewBox.id &&
+                    Math.abs((box.y + box.h) - movePreviewBox.y) <= 1 &&
+                    getOverlapAreaXZ(movePreviewBox, box) > 0;
 
                 var baseHex = isSelected ? HIGHLIGHT_COLOR_HEX : (box.color || '#38bdf8');
-                if (isDragged && isOverlappingCollision) baseHex = '#f43f5e';
+                if (isDragged) baseHex = isOverlappingCollision ? '#f43f5e' : '#34d399';
 
                 var x0 = box.x, x1 = box.x + box.w;
                 var z0 = box.z, z1 = box.z + box.d;
@@ -2758,13 +2771,13 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                 var b11 = toScreen(x1, z1, y0);
                 var b01 = toScreen(x0, z1, y0);
 
-                var strokeCol = isSelected ? '#ffffff' : '#0f172a';
-                var strokeW = isSelected ? 2 : 1.1;
+                var strokeCol = isDragged
+                    ? (isOverlappingCollision ? '#fb7185' : '#34d399')
+                    : (isStackSupport ? '#34d399' : (isSelected ? '#ffffff' : '#0f172a'));
+                var strokeW = isDragged || isStackSupport ? 2.8 : (isSelected ? 2 : 1.1);
 
                 ctx.save();
-                if (culled && sliceXrayGhost) {
-                    ctx.globalAlpha = 0.14;
-                }
+                ctx.globalAlpha = (isDragged ? 0.58 : 1) * (culled && sliceXrayGhost ? 0.14 : 1);
 
                 if (viewMode === 'top') {
                     drawQuad([t00, t10, t11, t01], shadeHex(baseHex, 14), strokeCol, strokeW);
@@ -3328,7 +3341,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
         }
 
         function toggleMoveStepSize() {
-            moveStepInches = moveStepInches === 6 ? 1 : 6;
+            moveStepInches = moveStepInches === 6 ? 1 : (moveStepInches === 1 ? 3 : 6);
             var btn = document.getElementById('btn-step-size');
             if (btn) btn.textContent = 'Step: ' + moveStepInches + '"';
         }
@@ -3350,7 +3363,25 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             if (!banner) return;
             if (!isFreeMoveMode || !tappedBoxId) { banner.classList.add('hidden'); return; }
             var box = boxes.find(function(b) { return b.id === tappedBoxId; });
-            if (box && lbl) lbl.textContent = '#' + (box.tagId || '00') + ' • X:' + box.x + '" Y:' + box.y + '" Z:' + box.z + '"';
+            if (box) {
+                if (lbl) lbl.textContent = '#' + (box.tagId || '00') + ' • X:' + box.x + '" Y:' + box.y + '" Z:' + box.z + '"';
+                var status = document.getElementById('free-move-placement-status');
+                if (status) {
+                    var supportRatio = box.y > 0
+                        ? getSupportRatioAtElevation(box.x, box.z, box.w, box.d, box.y, box.id)
+                        : 0;
+                    if (isOverlappingCollision) {
+                        status.textContent = 'Placement preview: blocked';
+                        status.className = 'text-[10px] text-rose-300';
+                    } else if (supportRatio >= MIN_SUPPORT_RATIO && isValidPlacement(box, box.id)) {
+                        status.textContent = 'Stack support: ' + Math.round(supportRatio * 100) + '% · highlighted';
+                        status.className = 'text-[10px] text-emerald-300';
+                    } else {
+                        status.textContent = box.y > 0 ? 'Insufficient stack support' : 'Floor placement';
+                        status.className = 'text-[10px] text-amber-300';
+                    }
+                }
+            }
             banner.classList.remove('hidden');
         }
 
@@ -3621,9 +3652,15 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             zSlider.max = Math.max(0, LOCKER_SIZE - box.d);
             ySlider.max = Math.max(0, LOCKER_SIZE - box.h);
             xSlider.value = box.x; zSlider.value = box.z; ySlider.value = box.y;
-            document.getElementById('insp-x-val').textContent = box.x + '"';
-            document.getElementById('insp-z-val').textContent = box.z + '"';
-            document.getElementById('insp-y-val').textContent = box.y + '"';
+            var xNumber = document.getElementById('insp-x-number');
+            var zNumber = document.getElementById('insp-z-number');
+            var yNumber = document.getElementById('insp-y-number');
+            xNumber.max = xSlider.max;
+            zNumber.max = zSlider.max;
+            yNumber.max = ySlider.max;
+            xNumber.value = box.x;
+            zNumber.value = box.z;
+            yNumber.value = box.y;
         }
 
         function updateSelectedMeta() {
@@ -3701,13 +3738,46 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                 box.y = prev.y;
             }
 
-            document.getElementById('insp-x-val').textContent = box.x + '"';
-            document.getElementById('insp-z-val').textContent = box.z + '"';
-            document.getElementById('insp-y-val').textContent = box.y + '"';
+            document.getElementById('insp-x-number').value = box.x;
+            document.getElementById('insp-z-number').value = box.z;
+            document.getElementById('insp-y-number').value = box.y;
             if (axis !== 'x') document.getElementById('insp-x').value = box.x;
             if (axis !== 'z') document.getElementById('insp-z').value = box.z;
             if (axis !== 'y') document.getElementById('insp-y').value = box.y;
             drawIsoScene();
+        }
+
+        function setSelectedBoxPosition(axis, value) {
+            var box = boxes.find(function(b) { return b.id === selectedBoxId; });
+            if (!box) return;
+            if (String(value).trim() === '') {
+                showToast('Enter a position in inches.', 'warning');
+                refreshInspectorUI();
+                return;
+            }
+            var requested = Number(value);
+            var maxVal = axis === 'x' ? LOCKER_SIZE - box.w : axis === 'z' ? LOCKER_SIZE - box.d : LOCKER_SIZE - box.h;
+            if (!Number.isInteger(requested) || requested < 0 || requested > maxVal) {
+                showToast('Position must be a whole number between 0" and ' + maxVal + '".', 'warning');
+                refreshInspectorUI();
+                return;
+            }
+            if (requested === box[axis]) {
+                refreshInspectorUI();
+                return;
+            }
+
+            var candidate = { x: box.x, y: box.y, z: box.z, w: box.w, d: box.d, h: box.h };
+            candidate[axis] = requested;
+            if (!isValidPlacement(candidate, box.id)) {
+                showToast('That position overlaps another box or exceeds the locker bounds.', 'warning');
+                refreshInspectorUI();
+                return;
+            }
+
+            pushUndoState('Move Box #' + (box.tagId || '00'));
+            box[axis] = requested;
+            commitBoxMove();
         }
 
         function captureSliderUndo() {
@@ -3850,14 +3920,6 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             activityLogs.unshift(entry);
             cloudInsertLog(entry);
             if (!document.getElementById('modal-logs').classList.contains('hidden')) renderActivityLogs();
-        }
-
-        function clearLogs() {
-            activityLogs = [];
-            renderActivityLogs();
-            if (supabaseClient && isSupabaseConnected) {
-                supabaseClient.from(LOGS_TABLE).delete().neq('id', '00000000-0000-0000-0000-000000000000').then(function() {});
-            }
         }
 
         function getFilteredBoxes() {
