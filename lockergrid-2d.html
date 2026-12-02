@@ -937,6 +937,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
     </div>
 
     <script src="part-legend.js"></script>
+    <script src="inventory-helpers.js"></script>
     <script>
         var SUPABASE_URL = 'https://uzbbwvihkfzdbnowhglc.supabase.co';
         var SUPABASE_ANON_KEY = 'sb_publishable_a6YEwdDOpkZ6BI8pHXVPnQ_WlFMlHmf';
@@ -1383,6 +1384,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
 
         function handleIdentifierInput(rawTag) {
             var cleanTag = String(rawTag || '').trim().toUpperCase();
+            var lookup = prepareIdentifierAutofill(cleanTag);
             var vBanner = document.getElementById('add-vendor-banner');
             var vLabel = document.getElementById('add-vendor-label');
             var idBadge = document.getElementById('id-autofill-badge');
@@ -1406,8 +1408,15 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                 return;
             }
 
-            var match = null;
-            for (var i = boxes.length - 1; i >= 0; i--) {
+            if (lookup.conflict) {
+                if (idBadge) {
+                    idBadge.textContent = 'Multiple parts or descriptions for this ID — enter details manually';
+                    idBadge.className = 'text-[10px] text-amber-300 font-mono';
+                }
+                return;
+            }
+            var match = lookup.match;
+            for (var i = boxes.length - 1; !match && i >= 0; i--) {
                 if (normalizeTagKey(boxes[i].tagId) === cleanTag) {
                     match = {
                         partName: boxes[i].partName,
@@ -1444,9 +1453,12 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             var descInput = document.getElementById('new-desc');
 
             if (match && match.partName) {
+                var previousValues = identifierAutofillState && identifierAutofillState.tag === cleanTag
+                    ? identifierAutofillState.before : captureIdentifierFields();
                 if (!manualPartNameOverride && nameInput) nameInput.value = match.partName;
-                if (!manualDescOverride && descInput && match.desc) descInput.value = match.desc;
+                if (!manualDescOverride && descInput) descInput.value = match.desc || '';
                 applyPresetDimensionsAndColor(match);
+                identifierAutofillState = { tag: cleanTag, before: previousValues, after: captureIdentifierFields() };
                 if (idBadge) {
                     idBadge.textContent = 'Matched ID #' + cleanTag;
                     idBadge.className = 'text-[10px] text-emerald-400 font-mono font-semibold';
@@ -1654,14 +1666,20 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             if (window.XLSX && typeof XLSX.utils !== 'undefined') {
                 try {
                     var wb = XLSX.utils.book_new();
+                    addInventorySummarySheets(wb, boxes, getVendorByTagId);
                     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(boxRows.length > 0 ? boxRows : [{ 'Tag ID': '', 'Part Name': '' }]), 'Locker Boxes');
                     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(logRows.length > 0 ? logRows : [{ 'Timestamp': '', 'Action': '' }]), 'Tech Log');
                     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(vendorRows), 'Vendor Legend');
                     XLSX.writeFile(wb, 'KelownaInventory-' + stamp + '.xlsx');
                     showToast('Exported KelownaInventory-' + stamp + '.xlsx', 'success');
                     return;
-                } catch (err) {}
+                } catch (err) {
+                    console.error('Excel export failed:', err);
+                    showToast('Excel export failed. Check the console for details.', 'error');
+                    return;
+                }
             }
+            showToast('Excel export is unavailable. Check your connection and reload.', 'error');
         }
 
         function isBoxChecked(boxId) { return checkedBoxIds.indexOf(boxId) !== -1; }
@@ -3634,6 +3652,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
 
             closeModal('modal-add');
             document.getElementById('add-box-form').reset();
+            identifierAutofillState = null;
             selectColor('#38bdf8');
             toggleManualCoords(true);
 
