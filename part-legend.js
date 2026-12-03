@@ -15,6 +15,16 @@ function renderPartLegend() {
         }
     });
 
+    // Remembered identifiers keep showing after their boxes are removed or emptied.
+    var remembered = typeof tagPartMemory === 'object' && tagPartMemory ? tagPartMemory : {};
+    Object.keys(remembered).forEach(function(tagKey) {
+        var saved = remembered[tagKey];
+        if (!saved || !saved.partName) return;
+        var name = String(saved.partName).trim();
+        var key = JSON.stringify([tagKey.toLowerCase(), name.toLowerCase()]);
+        if (!entries.has(key)) entries.set(key, { tag: tagKey, name: name, count: 0 });
+    });
+
     var filtered = Array.from(entries.values()).filter(function(entry) {
         return entry.tag.toLowerCase().indexOf(query) !== -1 || entry.name.toLowerCase().indexOf(query) !== -1;
     }).sort(function(a, b) {
@@ -42,7 +52,8 @@ function renderPartLegend() {
         name.textContent = entry.name;
         var count = document.createElement('span');
         count.className = 'text-slate-400 shrink-0';
-        count.textContent = entry.count + (entry.count === 1 ? ' box' : ' boxes');
+        count.textContent = entry.count === 0 ? 'Not in stock' : entry.count + (entry.count === 1 ? ' box' : ' boxes');
+        if (entry.count === 0) count.className = 'text-amber-400/80 shrink-0';
         row.append(tag, name, count);
         list.appendChild(row);
     });

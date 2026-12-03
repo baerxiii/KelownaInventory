@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'part-legend.js'), 'utf8');
 
-function createLegend(boxes) {
+function createLegend(boxes, tagPartMemory = {}) {
     function element() {
         return {
             children: [],
@@ -20,6 +20,7 @@ function createLegend(boxes) {
     const search = { value: '' };
     const context = {
         boxes,
+        tagPartMemory,
         document: {
             getElementById: (id) => id === 'part-legend-list' ? list : search,
             createElement: element
@@ -61,4 +62,16 @@ test('legend handles an empty locker and treats inventory text as text', () => {
     const withMarkup = createLegend([{ tagId: '<tag>', partName: '<script>part</script>' }]);
     withMarkup.render();
     assert.equal(withMarkup.list.children[0].children[1].textContent, '<script>part</script>');
+});
+
+test('legend keeps remembered identifiers for parts no longer in the locker', () => {
+    const legend = createLegend([{ tagId: '2', partName: 'Pump' }], {
+        '2': { partName: 'Pump' },
+        '305': { partName: 'Gasket' }
+    });
+    legend.render();
+    assert.deepEqual(legend.list.children.map((row) => row.children.map((cell) => cell.textContent)), [
+        ['#2', 'Pump', '1 box'],
+        ['#305', 'Gasket', 'Not in stock']
+    ]);
 });
