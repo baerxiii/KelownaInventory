@@ -64,3 +64,13 @@ test('isometric boxes draw the two camera-facing sides and top at every rotation
         ], `incorrect visible faces for rotation ${quarter}`);
     }
 });
+
+test('placement hit testing ignores the empty corners of an isometric bounding box', () => {
+    const scene = createScene();
+    scene.canvas.getBoundingClientRect = () => ({ left: 0, top: 0 });
+    scene.drawIsoScene();
+    const hitbox = scene.renderedBoxHitboxes[0];
+    assert.equal(scene.hitTestBoxAt(hitbox.minX + 0.1, hitbox.minY + 0.1, null, true), null);
+    const topCenter = scene.toScreen(18.5, 26.5, 16);
+    assert.equal(scene.hitTestBoxAt(topCenter.x, topCenter.y, null, true).id, 'box');
+});

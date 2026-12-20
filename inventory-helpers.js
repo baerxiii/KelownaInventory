@@ -1,4 +1,72 @@
 var identifierAutofillState = null;
+var tapPlaceBoxId = null;
+var tapPlacePointerId = null;
+
+function startTapPlace() {
+    var box = boxes.find(function(item) { return item.id === tappedBoxId; });
+    if (!box) return;
+    stopFreeMoveState(false);
+    tapPlaceBoxId = box.id;
+    document.getElementById('box-action-sheet').classList.add('hidden');
+    document.getElementById('tap-place-label').textContent = 'Placing #' + (box.tagId || '00') + ': tap the floor or another box. Drag to navigate.';
+    document.getElementById('tap-place-banner').classList.remove('hidden');
+    showToast('Tap the floor or a box to place #' + box.tagId + '.', 'info');
+}
+
+function cancelTapPlace() {
+    tapPlaceBoxId = null;
+    tapPlacePointerId = null;
+    document.getElementById('tap-place-banner').classList.add('hidden');
+}
+
+function tapPlacementSupportRatio(candidate, ignoreBoxId) {
+    var supportedArea = 0;
+    boxes.forEach(function(other) {
+        if (other.id === ignoreBoxId || Math.abs(other.y + other.h - candidate.y) > 1) return;
+        var overlapX = Math.max(0, Math.min(candidate.x + candidate.w, other.x + other.w) - Math.max(candidate.x, other.x));
+        var overlapZ = Math.max(0, Math.min(candidate.z + candidate.d, other.z + other.d) - Math.max(candidate.z, other.z));
+        supportedArea += overlapX * overlapZ;
+    });
+    return supportedArea / (candidate.w * candidate.d);
+}
+
+function commitTapPlacement(x, z, target) {
+    var box = boxes.find(function(item) { return item.id === tapPlaceBoxId; });
+    if (!box) {
+        cancelTapPlace();
+        showToast('This box is no longer available.', 'warning');
+        return;
+    }
+    if (!Number.isFinite(x) || !Number.isFinite(z) || x < 0 || x > LOCKER_SIZE || z < 0 || z > LOCKER_SIZE) {
+        showToast('Tap a spot inside the locker.', 'warning');
+        return;
+    }
+    var candidate = {
+        x: Math.max(0, Math.min(LOCKER_SIZE - box.w, Math.round(x - box.w / 2))),
+        z: Math.max(0, Math.min(LOCKER_SIZE - box.d, Math.round(z - box.d / 2))),
+        y: target ? target.y + target.h : 0,
+        w: box.w, d: box.d, h: box.h
+    };
+    if (!isValidPlacement(candidate, box.id) || (target && tapPlacementSupportRatio(candidate, box.id) < 0.5)) {
+        showToast('Cannot place the box there: not enough room or support.', 'warning');
+        return;
+    }
+    if (box.x !== candidate.x || box.y !== candidate.y || box.z !== candidate.z) {
+        pushUndoState('Place Box #' + (box.tagId || '00'));
+        box.x = candidate.x;
+        box.y = candidate.y;
+        box.z = candidate.z;
+        var settled = applyGravityToAllBoxes();
+        if (settled.indexOf(box) === -1) settled.push(box);
+        cloudUpsertManyBoxes(settled);
+        if (typeof syncBoxesTo3D === 'function') syncBoxesTo3D();
+        else drawIsoScene();
+        renderInventoryList();
+        updateStats();
+    }
+    cancelTapPlace();
+    showToast('Box #' + box.tagId + ' placed. Use Undo to reverse.', 'success');
+}
 
 function prepareIdentifierAutofill(tag) {
     if (identifierAutofillState && identifierAutofillState.tag !== tag) {

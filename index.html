@@ -236,9 +236,13 @@
                 <button type="button" onclick="nudgeFreeMoveBox(0, 6)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono" title="Move Front (+Z)">↓</button>
                 <button type="button" onclick="finishFreeMoveMode()" class="ml-1 px-2 py-0.5 rounded bg-sky-500 hover:bg-sky-400 text-slate-950 text-[11px] font-bold">Done</button>
             </div>
+            <div id="tap-place-banner" class="hidden absolute top-14 left-3 right-3 sm:right-auto z-10 bg-sky-950/95 border border-sky-400/50 text-sky-100 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-3 shadow-lg" role="status">
+                <span id="tap-place-label">Tap the floor or another box to place. Drag to rotate the view.</span>
+                <button type="button" onclick="cancelTapPlace()" class="px-3 py-1 rounded bg-slate-700 hover:bg-slate-600">Cancel</button>
+            </div>
 
             <!-- Tap-to-Select Box Action Dialog (Move or Edit) -->
-            <div id="box-action-sheet" class="hidden absolute bottom-14 left-1/2 -translate-x-1/2 z-20 bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-2xl px-3 py-2.5 shadow-2xl flex items-center gap-2.5 max-w-[94vw]">
+            <div id="box-action-sheet" class="hidden absolute bottom-14 left-1/2 -translate-x-1/2 z-20 bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-2xl px-3 py-2.5 shadow-2xl flex flex-wrap justify-center items-center gap-2.5 w-max max-w-[94vw]">
                 <span id="box-action-tag" class="font-mono font-bold text-xs px-2 py-1 rounded-lg bg-amber-500 text-slate-950 shrink-0">#01</span>
                 <div class="min-w-0 mr-1">
                     <div id="box-action-name" class="text-xs font-bold text-white truncate max-w-[140px] sm:max-w-[200px]">Part Name</div>
@@ -248,6 +252,7 @@
                     <i data-lucide="move" class="w-3.5 h-3.5"></i>
                     <span>Move</span>
                 </button>
+                <button type="button" onclick="startTapPlace()" class="h-8 px-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold rounded-xl shrink-0">Place</button>
                 <button type="button" onclick="openEditorForTappedBox()" class="h-8 px-3 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-xl border border-slate-700 flex items-center gap-1.5 shrink-0 transition">
                     <i data-lucide="pencil" class="w-3.5 h-3.5 text-sky-400"></i>
                     <span>Edit</span>
@@ -1597,6 +1602,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
         }
 
         function undoLastAction() {
+            if (tapPlaceBoxId) cancelTapPlace();
             if (undoStack.length === 0) {
                 showToast('Nothing to undo.', 'info');
                 return;
@@ -2373,6 +2379,9 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             domElem.addEventListener('pointerdown', onPointerDown);
             window.addEventListener('pointermove', onPointerMove);
             window.addEventListener('pointerup', onPointerUp);
+            window.addEventListener('pointercancel', function(event) {
+                if (event.pointerId === tapPlacePointerId) tapPlacePointerId = null;
+            });
             window.addEventListener('resize', onWindowResize);
 
             animate();
@@ -2604,6 +2613,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
         }
 
         function setFloorPaintMode(active) {
+            if (active && tapPlaceBoxId) cancelTapPlace();
             isFloorPaintMode = Boolean(active);
             if (!isFloorPaintMode) {
                 isPaintingFloorDrag = false;
@@ -2765,6 +2775,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
         }
 
         function setWallPaintMode(active) {
+            if (active && tapPlaceBoxId) cancelTapPlace();
             isWallPaintMode = Boolean(active);
             if (!isWallPaintMode) {
                 isPaintingWallDrag = false;
@@ -3443,7 +3454,12 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
         }
 
         function onPointerDown(event) {
+            if (tapPlaceBoxId && event.isPrimary === false) return;
             pointerDownPos = { x: event.clientX, y: event.clientY };
+            if (tapPlaceBoxId && !isFloorPaintMode && !isWallPaintMode) {
+                tapPlacePointerId = event.pointerId;
+                return;
+            }
             if (isFloorPaintMode) {
                 isPaintingFloorDrag = true;
                 lastPaintedCellKey = '';
@@ -3498,6 +3514,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                 return;
             }
             if (isDraggingBox && draggedBoxId) {
+                if (Math.hypot(event.clientX - pointerDownPos.x, event.clientY - pointerDownPos.y) <= 8) return;
                 var box = boxes.find(function(b) { return b.id === draggedBoxId; });
                 if (!box) return;
 
@@ -3589,6 +3606,29 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             }
             var dist = Math.hypot(event.clientX - pointerDownPos.x, event.clientY - pointerDownPos.y);
 
+            if (tapPlacePointerId !== null && event.pointerId === tapPlacePointerId) {
+                tapPlacePointerId = null;
+                var rect = renderer.domElement.getBoundingClientRect();
+                if (dist <= 8 && event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom) {
+                    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+                    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+                    raycaster.setFromCamera(mouse, camera);
+                    var targets = Object.values(boxMeshes).filter(function(mesh) { return mesh.userData.boxId !== tapPlaceBoxId; });
+                    var hits = raycaster.intersectObjects(targets, false);
+                    var target = hits.length && boxes.find(function(item) { return item.id === hits[0].object.userData.boxId; });
+                    if (target) {
+                        commitTapPlacement(target.x + target.w / 2, target.z + target.d / 2, target);
+                    } else {
+                        var point = new THREE.Vector3();
+                        var floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+                        if (raycaster.ray.intersectPlane(floor, point)) commitTapPlacement(point.x + LOCKER_SIZE / 2, point.z + LOCKER_SIZE / 2, null);
+                        else showToast('Tap a spot inside the locker.', 'warning');
+                    }
+                }
+                return;
+            }
+            if (tapPlaceBoxId) return;
+
             if (isDraggingBox) {
                 var box = boxes.find(function(b) { return b.id === draggedBoxId; });
                 var moved = false;
@@ -3607,7 +3647,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                 controls.enabled = true;
                 renderer.domElement.style.cursor = 'default';
 
-                if (box) {
+                if (box && moved) {
                     var topForDragged = getColumnTopY(box.x, box.z, box.w, box.d, box.h, box.id);
                     if (isValidPlacement({ x: box.x, y: topForDragged, z: box.z, w: box.w, d: box.d, h: box.h }, box.id)) {
                         box.y = topForDragged;
@@ -3621,38 +3661,30 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                         b.y = Math.max(0, Math.min(LOCKER_SIZE - b.h, Math.round(b.y)));
                     });
 
-                    if (moved) {
-                        cloudUpsertManyBoxes(settled);
-                        syncBoxesTo3D();
-                        renderInventoryList();
-                        updateStats();
-                        showToast(
-                            hadCollision
-                                ? 'Collision avoided — Box #' + box.tagId + ' placed at X:' + box.x + '" Y:' + box.y + '" Z:' + box.z + '"'
-                                : 'Box #' + box.tagId + ' positioned at X:' + box.x + '" Y:' + box.y + '" Z:' + box.z + '"',
-                            hadCollision ? 'warning' : 'info'
-                        );
-                    } else {
-                        if (undoStack.length > 0) {
-                            undoStack.pop();
-                            updateUndoButtonUI();
-                        }
-                        if (dist <= 5) {
-                            var hit = getRaycastBoxHit(event.clientX, event.clientY);
-                            if (hit) {
-                                var tappedId = hit.object.userData.boxId;
-                                if (isFreeMoveMode && tappedId === tappedBoxId) {
-                                    updateFreeMoveBannerUI();
-                                } else {
-                                    stopFreeMoveState(false);
-                                    openBoxActionSheet(tappedId);
-                                }
-                            } else {
-                                dismissBoxActionSheet();
-                            }
-                        } else if (isFreeMoveMode && box && box.id === tappedBoxId) {
+                    cloudUpsertManyBoxes(settled);
+                    syncBoxesTo3D();
+                    renderInventoryList();
+                    updateStats();
+                    showToast(
+                        hadCollision
+                            ? 'Collision avoided — Box #' + box.tagId + ' placed at X:' + box.x + '" Y:' + box.y + '" Z:' + box.z + '"'
+                            : 'Box #' + box.tagId + ' positioned at X:' + box.x + '" Y:' + box.y + '" Z:' + box.z + '"',
+                        hadCollision ? 'warning' : 'info'
+                    );
+                } else if (box) {
+                    if (undoStack.length > 0) {
+                        undoStack.pop();
+                        updateUndoButtonUI();
+                    }
+                    if (dist <= 8) {
+                        if (isFreeMoveMode && box.id === tappedBoxId) {
                             updateFreeMoveBannerUI();
+                        } else {
+                            stopFreeMoveState(false);
+                            openBoxActionSheet(box.id);
                         }
+                    } else if (isFreeMoveMode && box && box.id === tappedBoxId) {
+                        updateFreeMoveBannerUI();
                     }
                 }
             }
@@ -4006,6 +4038,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
         }
 
         function selectBox(boxId, focusCamera) {
+            if (tapPlaceBoxId) cancelTapPlace();
             selectedBoxId = boxId;
             var box = boxes.find(function(b) { return b.id === boxId; });
             if (!box) {
