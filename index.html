@@ -3677,17 +3677,11 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                         updateUndoButtonUI();
                     }
                     if (dist <= 8) {
-                        var hit = getRaycastBoxHit(event.clientX, event.clientY);
-                        if (hit) {
-                            var tappedId = hit.object.userData.boxId;
-                            if (isFreeMoveMode && tappedId === tappedBoxId) {
-                                updateFreeMoveBannerUI();
-                            } else {
-                                stopFreeMoveState(false);
-                                openBoxActionSheet(tappedId);
-                            }
+                        if (isFreeMoveMode && box.id === tappedBoxId) {
+                            updateFreeMoveBannerUI();
                         } else {
-                            dismissBoxActionSheet();
+                            stopFreeMoveState(false);
+                            openBoxActionSheet(box.id);
                         }
                     } else if (isFreeMoveMode && box && box.id === tappedBoxId) {
                         updateFreeMoveBannerUI();

@@ -141,3 +141,25 @@ test('3D floor taps use the ray intersection', () => {
     pointer(c, 'index.html', 400, 300);
     assert.deepEqual([c.boxes[0].x, c.boxes[0].y, c.boxes[0].z], [90, 0, 90]);
 });
+
+test('3D selecting a lower box leaves the pile unchanged and selects the pressed box', () => {
+    const c = createApp('index.html');
+    c.boxes[1].x = 0;
+    c.boxes[1].z = 0;
+    c.boxes[1].y = 20;
+    c.performance = { now: () => 0 };
+    c.dragPlane = { setFromNormalAndCoplanarPoint() {} };
+    c.dragOffset = { set() {} };
+    c.getRaycastBoxHit = () => ({ object: { userData: { boxId: 'moving' } }, point: { x: 0, z: 0 } });
+    c.openBoxActionSheet = (id) => { c.selectedFromTap = id; };
+    c.applyGravityToAllBoxes = () => { throw new Error('selection must not settle or move boxes'); };
+    const event = { clientX: 100, clientY: 100, pointerId: 1 };
+    c.onPointerDown(event);
+    c.onPointerMove({ clientX: 105, clientY: 102, pointerId: 1 });
+    c.onPointerUp({ clientX: 105, clientY: 102, pointerId: 1 });
+    assert.equal(c.selectedFromTap, 'moving');
+    assert.deepEqual([c.boxes[0].x, c.boxes[0].y, c.boxes[0].z], [0, 0, 0]);
+    assert.deepEqual([c.boxes[1].x, c.boxes[1].y, c.boxes[1].z], [0, 20, 0]);
+    assert.equal(c.undoStack.length, 0);
+    assert.equal(c.saved.length, 0);
+});
