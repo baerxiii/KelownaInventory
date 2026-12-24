@@ -1,6 +1,243 @@
 var identifierAutofillState = null;
 var tapPlaceBoxId = null;
 var tapPlacePointerId = null;
+var dpadStepInches = 6;
+var dpadAutoStack = false;
+var dpadBoxIds = null;
+var cloudBatchQueue = Promise.resolve();
+var cloudBatchPending = 0;
+var cloudBatchRevision = 0;
+var cloudBatchFailed = false;
+
+function queueCloudBatch(rows) {
+    queueCloudInventoryWrite(function(client) {
+        return client.from(INVENTORY_TABLE).upsert(rows);
+    }, 'Cloud batch update error: ');
+}
+
+function queueCloudInventoryWrite(write, errorPrefix) {
+    var client = supabaseClient;
+    cloudBatchPending++;
+    cloudBatchRevision++;
+    cloudBatchQueue = cloudBatchQueue.then(function() {
+        return write(client);
+    }).then(function(res) {
+        if (res.error) {
+            cloudBatchFailed = true;
+            showToast(errorPrefix + res.error.message, 'error');
+        }
+    }, function(err) {
+        cloudBatchFailed = true;
+        showToast(errorPrefix + err.message, 'error');
+    }).then(function() {
+        cloudBatchPending--;
+        if (!cloudBatchPending) {
+            if (!cloudBatchFailed) pullInventoryOnly();
+            cloudBatchFailed = false;
+        }
+    });
+}
+
+function resetDpadControls() {
+    dpadStepInches = 6;
+    dpadAutoStack = false;
+    if (typeof freeMoveAutoStack !== 'undefined') freeMoveAutoStack = false;
+    document.getElementById('btn-step-size').textContent = 'Step: 6"';
+    var stackButton = document.getElementById('btn-dpad-stack');
+    stackButton.textContent = 'Auto-stack: Off';
+    stackButton.setAttribute('aria-pressed', 'false');
+    stackButton.disabled = !!dpadBoxIds;
+    document.getElementById('btn-dpad-lift').disabled = !!dpadBoxIds;
+    document.getElementById('dpad-status').textContent = 'Tap an arrow to move.';
+}
+
+function startDpadGroupMove() {
+    var selected = boxes.filter(function(box) { return checkedBoxIds.indexOf(box.id) !== -1; });
+    if (!selected.length) {
+        showToast('Select boxes in the Locker Directory first.', 'warning');
+        return;
+    }
+    if (tapPlaceBoxId) cancelTapPlace();
+    if (isFreeMoveMode) stopFreeMoveState(false);
+    if (isFloorPaintMode) setFloorPaintMode(false);
+    if (isWallPaintMode) setWallPaintMode(false);
+    dpadBoxIds = selected.map(function(box) { return box.id; });
+    tappedBoxId = selected[0].id;
+    selectedBoxId = selected[0].id;
+    isFreeMoveMode = true;
+    document.getElementById('box-action-sheet').classList.add('hidden');
+    resetDpadControls();
+    pushUndoState('Move ' + selected.length + ' selected boxes');
+    updateFreeMoveBannerUI();
+    document.getElementById('dpad-status').textContent = 'Selected boxes move and settle together.';
+    showToast('Use the D-pad to move the selected boxes together.', 'info');
+}
+
+function toggleDpadStep() {
+    dpadStepInches = dpadStepInches === 6 ? 1 : (dpadStepInches === 1 ? 3 : 6);
+    document.getElementById('btn-step-size').textContent = 'Step: ' + dpadStepInches + '"';
+}
+
+function toggleDpadAutoStack() {
+    dpadAutoStack = !dpadAutoStack;
+    if (typeof freeMoveAutoStack !== 'undefined') freeMoveAutoStack = dpadAutoStack;
+    var button = document.getElementById('btn-dpad-stack');
+    button.textContent = 'Auto-stack: ' + (dpadAutoStack ? 'On' : 'Off');
+    button.setAttribute('aria-pressed', String(dpadAutoStack));
+    document.getElementById('dpad-status').textContent = dpadAutoStack
+        ? 'Arrows can place the box on a supported stack.'
+        : 'Arrows will not lift the box onto a stack.';
+}
+
+function saveDpadPosition(box, candidate) {
+    if (!isValidPlacement(candidate, box.id) ||
+        (candidate.y > 0 && tapPlacementSupportRatio(candidate, box.id) < 0.5)) {
+        document.getElementById('dpad-status').textContent = 'Blocked: not enough room or support.';
+        return;
+    }
+    if (box.x === candidate.x && box.y === candidate.y && box.z === candidate.z) {
+        document.getElementById('dpad-status').textContent = 'Already at the limit or resting here.';
+        return;
+    }
+    box.x = candidate.x;
+    box.y = candidate.y;
+    box.z = candidate.z;
+    var settled = applyGravityToAllBoxes();
+    if (settled.indexOf(box) === -1) settled.push(box);
+    cloudUpsertManyBoxes(settled);
+    updateFreeMoveBannerUI();
+    if (typeof syncBoxesTo3D === 'function') syncBoxesTo3D();
+    else drawIsoScene();
+    renderInventoryList();
+    updateStats();
+    document.getElementById('dpad-status').textContent = 'Moved. Tap Undo to reverse the move.';
+}
+
+function nudgeDpadBox(dx, dz) {
+    if (!isFreeMoveMode) return;
+    if (dpadBoxIds) {
+        moveDpadGroup(dx * dpadStepInches, dz * dpadStepInches);
+        return;
+    }
+    var box = boxes.find(function(item) { return item.id === tappedBoxId; });
+    if (!box) return;
+    var x = Math.max(0, Math.min(LOCKER_SIZE - box.w, box.x + dx * dpadStepInches));
+    var z = Math.max(0, Math.min(LOCKER_SIZE - box.d, box.z + dz * dpadStepInches));
+    if (x === box.x && z === box.z) {
+        document.getElementById('dpad-status').textContent = 'At the locker edge.';
+        return;
+    }
+    var candidate = { x: x, y: box.y, z: z, w: box.w, d: box.d, h: box.h };
+    if (!dpadAutoStack && !isValidPlacement(candidate, box.id)) {
+        document.getElementById('dpad-status').textContent = 'Blocked by another box. Turn on Auto-stack to stack.';
+        return;
+    }
+    candidate.y = computeRestingElevation(x, z, box.w, box.d, box.h, box.id,
+        dpadAutoStack ? LOCKER_SIZE : box.y);
+    saveDpadPosition(box, candidate);
+}
+
+function stackDpadBox() {
+    if (!isFreeMoveMode || dpadBoxIds) return;
+    var box = boxes.find(function(item) { return item.id === tappedBoxId; });
+    if (!box) return;
+    var y = computeRestingElevation(box.x, box.z, box.w, box.d, box.h, box.id, LOCKER_SIZE);
+    if (y <= box.y) {
+        document.getElementById('dpad-status').textContent = 'No supported stack above this position.';
+        return;
+    }
+    saveDpadPosition(box, { x: box.x, y: y, z: box.z, w: box.w, d: box.d, h: box.h });
+}
+
+function dropDpadBox() {
+    if (!isFreeMoveMode) return;
+    if (dpadBoxIds) {
+        moveDpadGroup(0, 0);
+        return;
+    }
+    var box = boxes.find(function(item) { return item.id === tappedBoxId; });
+    if (!box) return;
+    var y = computeRestingElevation(box.x, box.z, box.w, box.d, box.h, box.id, Math.max(0, box.y - 1));
+    saveDpadPosition(box, { x: box.x, y: y, z: box.z, w: box.w, d: box.d, h: box.h });
+}
+
+function moveDpadGroup(dx, dz) {
+    var originals = boxes;
+    var selected = originals.filter(function(box) { return dpadBoxIds.indexOf(box.id) !== -1; });
+    var status = document.getElementById('dpad-status');
+    if (selected.length !== dpadBoxIds.length) {
+        status.textContent = 'Selection changed. Choose the boxes again.';
+        return;
+    }
+    var others = originals.filter(function(box) { return dpadBoxIds.indexOf(box.id) === -1; });
+    var candidates = selected.map(function(box) {
+        return Object.assign({}, box, { x: box.x + dx, z: box.z + dz });
+    });
+    var blocked = candidates.some(function(box) {
+        return box.x < 0 || box.z < 0 || box.x + box.w > LOCKER_SIZE || box.z + box.d > LOCKER_SIZE ||
+            others.some(function(other) { return check3DOverlap(box, other); });
+    });
+    if (blocked) {
+        status.textContent = 'Blocked by a box or locker edge.';
+        return;
+    }
+    var drop = Infinity;
+    candidates.forEach(function(box) {
+        drop = Math.min(drop, box.y);
+        others.forEach(function(other) {
+            if (checkHorizontalOverlap(box, other) && other.y + other.h <= box.y) {
+                drop = Math.min(drop, box.y - other.y - other.h);
+            }
+        });
+    });
+    candidates.forEach(function(box) { box.y -= drop; });
+    if (!dx && !dz && drop === 0) {
+        status.textContent = 'Selected boxes are already resting.';
+        return;
+    }
+    var simulated = originals.map(function(box) {
+        var moved = candidates.find(function(candidate) { return candidate.id === box.id; });
+        return Object.assign({}, moved || box);
+    });
+    var valid = false;
+    try {
+        boxes = simulated;
+        applyGravityToAllBoxes();
+        valid = candidates.every(function(candidate) {
+            var actual = boxes.find(function(box) { return box.id === candidate.id; });
+            return actual && actual.x === candidate.x && actual.y === candidate.y && actual.z === candidate.z &&
+                isValidPlacement(actual, actual.id) &&
+                (actual.y === 0 || tapPlacementSupportRatio(actual, actual.id) >= 0.5);
+        });
+    } finally {
+        boxes = originals;
+    }
+    if (!valid) {
+        status.textContent = 'Cannot move together: a box would collide or lack support.';
+        return;
+    }
+    var changed = [];
+    originals.forEach(function(box) {
+        var next = simulated.find(function(item) { return item.id === box.id; });
+        if (box.x !== next.x || box.y !== next.y || box.z !== next.z) {
+            box.x = next.x;
+            box.y = next.y;
+            box.z = next.z;
+            changed.push(box);
+        }
+    });
+    if (!changed.length) {
+        status.textContent = 'Selected boxes are already resting.';
+        return;
+    }
+    cloudUpsertManyBoxes(changed);
+    updateFreeMoveBannerUI();
+    if (typeof syncBoxesTo3D === 'function') syncBoxesTo3D();
+    else drawIsoScene();
+    renderInventoryList();
+    updateStats();
+    status.textContent = 'Moved together. Tap Undo to reverse the move.';
+}
 
 function startTapPlace() {
     var box = boxes.find(function(item) { return item.id === tappedBoxId; });

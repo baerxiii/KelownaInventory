@@ -227,14 +227,22 @@
             </div>
 
             <!-- Active Free Move Mode Banner -->
-            <div id="free-move-banner" class="hidden absolute top-14 left-3 z-10 bg-sky-950/95 border border-sky-400/50 text-sky-100 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 shadow-lg">
-                <span class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse"></span>
-                <span id="free-move-label">Free Move Active — Drag box or nudge</span>
-                <button type="button" onclick="nudgeFreeMoveBox(-6, 0)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono" title="Move Left (-X)">←</button>
-                <button type="button" onclick="nudgeFreeMoveBox(6, 0)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono" title="Move Right (+X)">→</button>
-                <button type="button" onclick="nudgeFreeMoveBox(0, -6)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono" title="Move Back (-Z)">↑</button>
-                <button type="button" onclick="nudgeFreeMoveBox(0, 6)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono" title="Move Front (+Z)">↓</button>
-                <button type="button" onclick="finishFreeMoveMode()" class="ml-1 px-2 py-0.5 rounded bg-sky-500 hover:bg-sky-400 text-slate-950 text-[11px] font-bold">Done</button>
+            <div id="free-move-banner" class="hidden absolute top-14 right-3 z-10 bg-slate-900/95 border border-sky-400/50 text-sky-100 p-3 rounded-xl text-xs shadow-xl max-h-[75%] overflow-y-auto" onpointerdown="event.stopPropagation()" onpointerup="event.stopPropagation()" onpointercancel="event.stopPropagation()">
+                <div id="free-move-label" class="font-semibold" aria-live="polite"></div>
+                <div class="text-slate-300 mt-1">Locker directions (not camera)</div>
+                <div class="grid grid-cols-3 gap-1 mt-2" role="group" aria-label="Move box in locker">
+                    <span></span><button type="button" onclick="nudgeDpadBox(0, -1)" aria-label="Move toward back of locker" class="w-14 h-12 rounded-lg bg-slate-700 text-lg font-bold">↑<span class="block text-[10px] leading-none">Back</span></button><span></span>
+                    <button type="button" onclick="nudgeDpadBox(-1, 0)" aria-label="Move left in locker" class="w-14 h-12 rounded-lg bg-slate-700 text-lg font-bold">←<span class="block text-[10px] leading-none">Left</span></button><span></span><button type="button" onclick="nudgeDpadBox(1, 0)" aria-label="Move right in locker" class="w-14 h-12 rounded-lg bg-slate-700 text-lg font-bold">→<span class="block text-[10px] leading-none">Right</span></button>
+                    <span></span><button type="button" onclick="nudgeDpadBox(0, 1)" aria-label="Move toward front door" class="w-14 h-12 rounded-lg bg-slate-700 text-lg font-bold">↓<span class="block text-[10px] leading-none">Door</span></button><span></span>
+                </div>
+                <p id="dpad-status" class="text-amber-300 mt-2 max-w-[11rem]" role="status">Tap an arrow to move.</p>
+                <div class="grid grid-cols-2 gap-1 mt-2">
+                    <button type="button" id="btn-step-size" onclick="toggleDpadStep()" class="min-h-12 px-2 rounded-lg bg-slate-700 font-semibold">Step: 6"</button>
+                    <button type="button" id="btn-dpad-stack" onclick="toggleDpadAutoStack()" aria-pressed="false" class="min-h-12 px-2 rounded-lg bg-slate-700 font-semibold disabled:opacity-40">Auto-stack: Off</button>
+                    <button type="button" id="btn-dpad-lift" onclick="stackDpadBox()" class="min-h-12 px-2 rounded-lg bg-emerald-800 font-semibold disabled:opacity-40">Stack ↑</button>
+                    <button type="button" onclick="dropDpadBox()" class="min-h-12 px-2 rounded-lg bg-amber-800 font-semibold">Drop ↓</button>
+                </div>
+                <button type="button" onclick="finishFreeMoveMode()" class="w-full min-h-12 mt-2 rounded-lg bg-sky-500 text-slate-950 font-bold">Done</button>
             </div>
             <div id="tap-place-banner" class="hidden absolute top-14 left-3 right-3 sm:right-auto z-10 bg-sky-950/95 border border-sky-400/50 text-sky-100 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-3 shadow-lg" role="status">
                 <span id="tap-place-label">Tap the floor or another box to place. Drag to rotate the view.</span>
@@ -250,7 +258,7 @@
                 </div>
                 <button type="button" onclick="startFreeMoveForTappedBox()" class="h-8 px-3 bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold rounded-xl flex items-center gap-1.5 shrink-0 transition">
                     <i data-lucide="move" class="w-3.5 h-3.5"></i>
-                    <span>Move</span>
+                    <span>Move with D-pad</span>
                 </button>
                 <button type="button" onclick="startTapPlace()" class="h-8 px-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold rounded-xl shrink-0">Place</button>
                 <button type="button" onclick="openEditorForTappedBox()" class="h-8 px-3 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-xl border border-slate-700 flex items-center gap-1.5 shrink-0 transition">
@@ -286,6 +294,7 @@
                         <button type="button" onclick="clearSelectedIds()" class="text-[11px] text-slate-400 hover:text-slate-200 font-semibold">Clear</button>
                     </div>
                 </div>
+                <button type="button" id="btn-move-selected" onclick="startDpadGroupMove()" disabled class="w-full min-h-12 rounded-lg bg-sky-600 text-white font-bold text-xs disabled:opacity-40">Move selected boxes with D-pad</button>
                 <div class="relative">
                     <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
                     <input type="text" id="search-input" oninput="handleSearchInput()" placeholder="Search ID, Vendor, PartName, or Desc..." class="w-full bg-slate-950 border border-slate-800 focus:border-sky-500 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none">
@@ -1603,6 +1612,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
 
         function undoLastAction() {
             if (tapPlaceBoxId) cancelTapPlace();
+            if (isFreeMoveMode) stopFreeMoveState(false);
             if (undoStack.length === 0) {
                 showToast('Nothing to undo.', 'info');
                 return;
@@ -1830,6 +1840,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
 
         function toggleBoxChecked(boxId, event) {
             if (event) event.stopPropagation();
+            if (dpadBoxIds && isFreeMoveMode) stopFreeMoveState(false);
             var idx = checkedBoxIds.indexOf(boxId);
             if (idx === -1) checkedBoxIds.push(boxId);
             else checkedBoxIds.splice(idx, 1);
@@ -1839,6 +1850,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
         }
 
         function toggleSelectAllVisible() {
+            if (dpadBoxIds && isFreeMoveMode) stopFreeMoveState(false);
             var visible = getFilteredBoxes();
             var allSelected = visible.length > 0 && visible.every(function(b) { return isBoxChecked(b.id); });
             if (allSelected) {
@@ -1857,6 +1869,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
         }
 
         function clearSelectedIds() {
+            if (dpadBoxIds && isFreeMoveMode) stopFreeMoveState(false);
             checkedBoxIds = [];
             updateSelectionUI();
             renderInventoryList();
@@ -1869,6 +1882,8 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             var modalCount = document.getElementById('modal-sel-count');
             if (badge) badge.textContent = count + ' sel';
             if (modalCount) modalCount.textContent = count + ' selected';
+            var moveButton = document.getElementById('btn-move-selected');
+            if (moveButton) moveButton.disabled = count === 0;
         }
 
         function setQuickColorInput(inputId, hex) {
@@ -2139,11 +2154,13 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
         }
 
         function pullInventoryOnly() {
-            if (!supabaseClient) return;
+            if (!supabaseClient || cloudBatchPending) return;
+            var revision = cloudBatchRevision;
             supabaseClient
                 .from(INVENTORY_TABLE)
                 .select('*')
                 .then(function(res) {
+                    if (cloudBatchPending || revision !== cloudBatchRevision) return;
                     if (res.error) return;
                     boxes = (res.data || []).map(mapRowToBox);
                     checkedBoxIds = checkedBoxIds.filter(function(id) {
@@ -2233,9 +2250,10 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                 showToast('Connect Supabase (Sync / SQL) so changes save to the cloud.', 'warning');
                 return;
             }
-            supabaseClient.from(INVENTORY_TABLE).upsert(mapBoxToRow(box)).then(function(res) {
-                if (res.error) showToast('Cloud save error: ' + res.error.message, 'error');
-            });
+            var row = mapBoxToRow(box);
+            queueCloudInventoryWrite(function(client) {
+                return client.from(INVENTORY_TABLE).upsert(row);
+            }, 'Cloud save error: ');
         }
 
         function cloudUpsertManyBoxes(boxList) {
@@ -2245,10 +2263,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                 showToast('Connect Supabase (Sync / SQL) so changes save to the cloud.', 'warning');
                 return;
             }
-            var rows = boxList.map(mapBoxToRow);
-            supabaseClient.from(INVENTORY_TABLE).upsert(rows).then(function(res) {
-                if (res.error) showToast('Cloud batch update error: ' + res.error.message, 'error');
-            });
+            queueCloudBatch(boxList.map(mapBoxToRow));
         }
 
         function cloudDeleteBox(boxId) {
@@ -2256,9 +2271,9 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                 showToast('Connect Supabase (Sync / SQL) so removals sync to the cloud.', 'warning');
                 return;
             }
-            supabaseClient.from(INVENTORY_TABLE).delete().eq('id', boxId).then(function(res) {
-                if (res.error) showToast('Cloud delete error: ' + res.error.message, 'error');
-            });
+            queueCloudInventoryWrite(function(client) {
+                return client.from(INVENTORY_TABLE).delete().eq('id', boxId);
+            }, 'Cloud delete error: ');
         }
 
         function cloudInsertLog(entry) {
@@ -3387,7 +3402,8 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             }
             var box = boxes.find(function(b) { return b.id === tappedBoxId; });
             if (box && lbl) {
-                lbl.textContent = 'Free Move #' + (box.tagId || '00') + ' (X:' + box.x + '" Y:' + box.y + '" Z:' + box.z + '")';
+                lbl.textContent = dpadBoxIds ? 'Moving ' + dpadBoxIds.length + ' selected boxes'
+                    : 'Moving #' + (box.tagId || '00') + ' (X:' + box.x + '" Y:' + box.y + '" Z:' + box.z + '")';
             }
             banner.classList.remove('hidden');
         }
@@ -3399,36 +3415,19 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
             tappedBoxId = box.id;
             selectedBoxId = box.id;
             isFreeMoveMode = true;
+            dpadBoxIds = null;
+            resetDpadControls();
             var sheet = document.getElementById('box-action-sheet');
             if (sheet) sheet.classList.add('hidden');
             pushUndoState('Free Move Box #' + (box.tagId || '00'));
             updateFreeMoveBannerUI();
             syncBoxesTo3D();
-            showToast('Drag Box #' + box.tagId + ' or use arrows, then tap Done.', 'info');
-        }
-
-        function nudgeFreeMoveBox(dx, dz) {
-            if (!tappedBoxId) return;
-            var box = boxes.find(function(b) { return b.id === tappedBoxId; });
-            if (!box) return;
-            var prev = { x: box.x, y: box.y, z: box.z };
-            var targetX = Math.max(0, Math.min(LOCKER_SIZE - box.w, box.x + dx));
-            var targetZ = Math.max(0, Math.min(LOCKER_SIZE - box.d, box.z + dz));
-            var resolved = resolveCollisionAndStack(targetX, targetZ, box.w, box.d, box.h, box.id, prev, box.y);
-            box.x = resolved.x;
-            box.z = resolved.z;
-            box.y = resolved.y;
-            var settled = applyGravityToAllBoxes();
-            if (settled.indexOf(box) === -1) settled.push(box);
-            cloudUpsertManyBoxes(settled);
-            updateFreeMoveBannerUI();
-            syncBoxesTo3D();
-            renderInventoryList();
-            updateStats();
+            showToast('Tap the D-pad arrows to move Box #' + box.tagId + ', then tap Done.', 'info');
         }
 
         function stopFreeMoveState(clearSelection) {
             isFreeMoveMode = false;
+            dpadBoxIds = null;
             if (controls) controls.enabled = true;
             var banner = document.getElementById('free-move-banner');
             if (banner) banner.classList.add('hidden');
@@ -3441,6 +3440,11 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
         }
 
         function finishFreeMoveMode() {
+            if (dpadBoxIds) {
+                stopFreeMoveState(false);
+                showToast('Finished moving selected boxes.', 'success');
+                return;
+            }
             var box = boxes.find(function(b) { return b.id === tappedBoxId; });
             stopFreeMoveState(false);
             if (box) {
@@ -3456,6 +3460,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
         function onPointerDown(event) {
             if (tapPlaceBoxId && event.isPrimary === false) return;
             pointerDownPos = { x: event.clientX, y: event.clientY };
+            if (dpadBoxIds && isFreeMoveMode) return;
             if (tapPlaceBoxId && !isFloorPaintMode && !isWallPaintMode) {
                 tapPlacePointerId = event.pointerId;
                 return;
@@ -4039,6 +4044,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
 
         function selectBox(boxId, focusCamera) {
             if (tapPlaceBoxId) cancelTapPlace();
+            if (dpadBoxIds && isFreeMoveMode) stopFreeMoveState(false);
             selectedBoxId = boxId;
             var box = boxes.find(function(b) { return b.id === boxId; });
             if (!box) {
@@ -4886,7 +4892,7 @@ ON public."KelownaInventoryBackups" FOR ALL USING (true) WITH CHECK (true);</pre
                     (isSelected ? 'bg-amber-400/15 border-amber-300 shadow-md' : 'bg-slate-950/75 border-slate-800 hover:border-slate-700') + '">' +
                         '<div class="flex items-start justify-between gap-2">' +
                             '<div class="flex items-center gap-2 min-w-0">' +
-                                '<input type="checkbox" ' + (isChecked ? 'checked' : '') + ' onclick="toggleBoxChecked(\x27' + box.id + '\x27, event)" class="w-3.5 h-3.5 rounded bg-slate-900 border-slate-600 text-sky-500 cursor-pointer shrink-0" title="Select box for bulk coloring">' +
+                                '<label class="inline-flex items-center justify-center w-11 h-11 shrink-0" onclick="event.stopPropagation()"><input type="checkbox" ' + (isChecked ? 'checked' : '') + ' onclick="toggleBoxChecked(\x27' + box.id + '\x27, event)" class="w-6 h-6 rounded bg-slate-900 border-slate-600 text-sky-500 cursor-pointer" aria-label="Select box #' + escapeHtml(box.tagId || '00') + ' for group actions"></label>' +
                                 '<span class="w-3 h-3 rounded-full shrink-0" style="background-color:' + escapeHtml(cardColor) + '"></span>' +
                                 '<span class="font-mono font-bold text-xs px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 shrink-0">#' + escapeHtml(box.tagId || '00') + '</span>' +
                                 '<span class="font-bold text-xs text-white truncate">' + escapeHtml(box.partName) + '</span>' +
